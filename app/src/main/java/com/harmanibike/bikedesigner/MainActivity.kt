@@ -238,8 +238,8 @@ private fun CompactDimensionSlider(
     label: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    unit: String = " mm"
+    unit: String = " mm",
+    onValueChange: (Float) -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(30.dp)) {
         Text(label, color = Muted, fontSize = 10.sp, modifier = Modifier.width(76.dp))
