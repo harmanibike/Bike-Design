@@ -38,6 +38,8 @@ class MainActivity : ComponentActivity() {
 private fun DesignerHome() {
     var activeTab by remember { mutableStateOf("Frame") }
     var blueprintMode by remember { mutableStateOf("3D") }
+    var workspaceMode by remember { mutableStateOf("3D Model") }
+    var sketchEntities by remember { mutableStateOf(emptyList<SketchEntity>()) }
     var projectName by remember { mutableStateOf("Untitled bicycle") }
     var topTube by remember { mutableFloatStateOf(560f) }
     var seatTube by remember { mutableFloatStateOf(480f) }
@@ -185,14 +187,18 @@ private fun DesignerHome() {
                         Modifier.weight(1f).fillMaxWidth()
                             .background(Color(0xFF111A22), RoundedCornerShape(14.dp))
                     ) {
-                        AndroidView(
-                            factory = { context -> BikeGLSurfaceView(context) },
-                            update = { view ->
-                                view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial, wheelDiameter, tireWidth, forkRake, handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor)
-                                view.setViewMode(blueprintMode)
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (workspaceMode == "Sketch 2D") {
+                            SketchWorkspace(entities = sketchEntities, onEntitiesChange = { sketchEntities = it }, modifier = Modifier.fillMaxSize())
+                        } else {
+                            AndroidView(
+                                factory = { context -> BikeGLSurfaceView(context) },
+                                update = { view ->
+                                    view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial, wheelDiameter, tireWidth, forkRake, handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor)
+                                    view.setViewMode(blueprintMode)
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         if (blueprintMode != "3D") {
                             Column(
                                 modifier = Modifier.align(Alignment.BottomStart)
@@ -234,9 +240,12 @@ private fun DesignerHome() {
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("3D", "Side", "Front", "Top").forEach { mode ->
-                            val selected = blueprintMode == mode
-                            FilledTonalButton(onClick = { blueprintMode = mode },
+                        listOf("3D", "Side", "Front", "Top", "Sketch 2D").forEach { mode ->
+                            val selected = if (mode == "Sketch 2D") workspaceMode == mode else workspaceMode == "3D Model" && blueprintMode == mode
+                            FilledTonalButton(onClick = {
+                                if (mode == "Sketch 2D") workspaceMode = mode
+                                else { workspaceMode = "3D Model"; blueprintMode = mode }
+                            },
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = if (selected) Color(0xFF28543F) else Panel,
                                     contentColor = if (selected) Accent else Color.White
@@ -246,7 +255,7 @@ private fun DesignerHome() {
                         }
                     }
                     Spacer(Modifier.height(5.dp))
-                    Text(when (blueprintMode) {
+                    Text(if (workspaceMode == "Sketch 2D") "2D SKETCH  •  LINE / CIRCLE / ERASE" else when (blueprintMode) {
                         "Side" -> "SIDE ELEVATION  •  TOP TUBE " + topTube.toInt() + " mm  •  WHEELBASE " + wheelbase.toInt() + " mm"
                         "Front" -> "FRONT ELEVATION  •  FRAME TUBE Ø " + tubeDiameter.toInt() + " mm"
                         "Top" -> "TOP PLAN  •  SEAT ANGLE " + seatAngle.toInt() + "°  •  HEAD ANGLE " + headAngle.toInt() + "°"
