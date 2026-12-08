@@ -125,12 +125,12 @@ fun SketchWorkspace(
         ) {
             TextButton(
                 onClick = {
-                    val rearAxle = Offset(0.18f, 0.72f)
-                    val frontAxle = Offset(0.82f, 0.72f)
-                    val bottomBracket = Offset(0.43f, 0.72f)
-                    val seatTop = Offset(0.34f, 0.25f)
-                    val headTop = Offset(0.68f, 0.32f)
-                    val headBottom = Offset(0.65f, 0.49f)
+                    val rearAxle = Offset(180f, 560f)
+                    val frontAxle = Offset(1020f, 560f)
+                    val bottomBracket = Offset(510f, 630f)
+                    val seatTop = Offset(390f, 180f)
+                    val headTop = Offset(820f, 210f)
+                    val headBottom = Offset(790f, 390f)
                     val frameLines = listOf(
                         seatTop to bottomBracket,
                         seatTop to headTop,
@@ -140,7 +140,7 @@ fun SketchWorkspace(
                         seatTop to rearAxle,
                         headBottom to frontAxle
                     ).map { (a, b) -> SketchEntity("Line", a.x, a.y, b.x, b.y) }
-                    val wheelRadius = 0.12f
+                    val wheelRadius = 140f
                     val wheels = listOf(rearAxle, frontAxle).map { center ->
                         SketchEntity("Circle", center.x, center.y, center.x + wheelRadius, center.y)
                     }
@@ -193,10 +193,14 @@ fun SketchWorkspace(
                 .background(Color(0xFFF8FAFC), RoundedCornerShape(6.dp))
                 .pointerInput(tool, entities, selectedIndex, moveAnchor, gridStepMm) {
                     detectTapGestures { tap ->
-                        val raw = Offset((tap.x / size.width).coerceIn(0f, 1f), (tap.y / size.height).coerceIn(0f, 1f))
+                        val scale = minOf(size.width / 1200f, size.height / 800f)
+                        val offsetX = (size.width - 1200f * scale) / 2f
+                        val offsetY = (size.height - 800f * scale) / 2f
+                        val raw = Offset(((tap.x - offsetX) / scale).coerceIn(0f, 1200f),
+                            ((tap.y - offsetY) / scale).coerceIn(0f, 800f))
                         val endpoints = entities.flatMap { listOf(Offset(it.x1, it.y1), Offset(it.x2, it.y2)) }
                         val nearestEndpoint = endpoints.minByOrNull { hypot(it.x - raw.x, it.y - raw.y) }
-                        val p = if (nearestEndpoint != null && hypot(nearestEndpoint.x - raw.x, nearestEndpoint.y - raw.y) <= 0.025f) nearestEndpoint else raw
+                        val p = if (nearestEndpoint != null && hypot(nearestEndpoint.x - raw.x, nearestEndpoint.y - raw.y) <= 20f) nearestEndpoint else raw
                         when (tool) {
                             "Line", "Circle" -> {
                                 val start = firstPoint
@@ -210,16 +214,14 @@ fun SketchWorkspace(
                                 val start = firstPoint
                                 if (start == null) { firstPoint = p; dimensionResult = null }
                                 else {
-                                    val dxPx = (p.x - start.x) * size.width
-                                    val dyPx = (p.y - start.y) * size.height
-                                    val mm = hypot(dxPx, dyPx) / (size.width / 24f) * gridStepMm
+                                    val mm = hypot(p.x - start.x, p.y - start.y)
                                     dimensionResult = "DIMENSION • " + String.format(java.util.Locale.US, "%.1f mm", mm)
                                     firstPoint = null
                                 }
                             }
                             "Erase" -> {
                                 val nearest = entities.indices.minByOrNull { distanceToEntity(entities[it], p) }
-                                if (nearest != null && distanceToEntity(entities[nearest], p) <= 0.04f) {
+                                if (nearest != null && distanceToEntity(entities[nearest], p) <= 18f) {
                                     applyChange(entities.filterIndexed { index, _ -> index != nearest })
                                 }
                             }
@@ -230,16 +232,16 @@ fun SketchWorkspace(
                                     val dy = p.y - anchor.y
                                     val moved = entities.mapIndexed { index, entity ->
                                         if (index == selectedIndex) entity.copy(
-                                            x1 = (entity.x1 + dx).coerceIn(0f, 1f),
-                                            y1 = (entity.y1 + dy).coerceIn(0f, 1f),
-                                            x2 = (entity.x2 + dx).coerceIn(0f, 1f),
-                                            y2 = (entity.y2 + dy).coerceIn(0f, 1f)
+                                            x1 = (entity.x1 + dx).coerceIn(0f, 1200f),
+                                            y1 = (entity.y1 + dy).coerceIn(0f, 800f),
+                                            x2 = (entity.x2 + dx).coerceIn(0f, 1200f),
+                                            y2 = (entity.y2 + dy).coerceIn(0f, 800f)
                                         ) else entity
                                     }
                                     applyChange(moved)
                                 } else {
                                     val nearest = entities.indices.minByOrNull { distanceToEntity(entities[it], p) }
-                                    if (nearest != null && distanceToEntity(entities[nearest], p) <= 0.04f) {
+                                    if (nearest != null && distanceToEntity(entities[nearest], p) <= 18f) {
                                         selectedIndex = nearest
                                         moveAnchor = p
                                     } else {
@@ -252,20 +254,24 @@ fun SketchWorkspace(
                     }
                 }
         ) {
-            val cellPx = size.width / 24f
-            var x = 0f
-            while (x <= size.width) {
-                drawLine(Color(0xFFE7EBEF), Offset(x, 0f), Offset(x, size.height), 1f)
-                x += cellPx
+            val scale = minOf(size.width / 1200f, size.height / 800f)
+            val offsetX = (size.width - 1200f * scale) / 2f
+            val offsetY = (size.height - 800f * scale) / 2f
+            fun worldToScreen(x: Float, y: Float) = Offset(offsetX + x * scale, offsetY + y * scale)
+            val gridPx = gridStepMm * scale
+            var x = offsetX
+            while (x <= offsetX + 1200f * scale) {
+                drawLine(Color(0xFFE7EBEF), Offset(x, offsetY), Offset(x, offsetY + 800f * scale), 1f)
+                x += gridPx
             }
-            var y = 0f
-            while (y <= size.height) {
-                drawLine(Color(0xFFE7EBEF), Offset(0f, y), Offset(size.width, y), 1f)
-                y += cellPx
+            var y = offsetY
+            while (y <= offsetY + 800f * scale) {
+                drawLine(Color(0xFFE7EBEF), Offset(offsetX, y), Offset(offsetX + 1200f * scale, y), 1f)
+                y += gridPx
             }
             entities.forEachIndexed { index, e ->
-                val a = Offset(e.x1 * size.width, e.y1 * size.height)
-                val b = Offset(e.x2 * size.width, e.y2 * size.height)
+                val a = worldToScreen(e.x1, e.y1)
+                val b = worldToScreen(e.x2, e.y2)
                 val color = if (index == selectedIndex) Color(0xFFE09B35) else Color(0xFF176B4A)
                 if (e.type == "Line") {
                     drawLine(color, a, b, strokeWidth = if (index == selectedIndex) 6f else 4f, cap = StrokeCap.Round)
@@ -351,14 +357,12 @@ fun SketchWorkspace(
                 drawCircle(Color(0xFFB66B31), 4f, crankTip)
             }
             firstPoint?.let {
-                drawCircle(Color(0xFFE09B35), 7f, Offset(it.x * size.width, it.y * size.height))
+                drawCircle(Color(0xFFE09B35), 7f, worldToScreen(it.x, it.y))
             }
         }
         val selectedEntity = entities.getOrNull(selectedIndex)
-        val selectedMeasure = selectedEntity?.takeIf { canvasSize.width > 0 && canvasSize.height > 0 }?.let { entity ->
-            val dxPx = (entity.x2 - entity.x1) * canvasSize.width
-            val dyPx = (entity.y2 - entity.y1) * canvasSize.height
-            val measuredMm = hypot(dxPx, dyPx) / (canvasSize.width / 24f) * gridStepMm
+        val selectedMeasure = selectedEntity?.let { entity ->
+            val measuredMm = hypot(entity.x2 - entity.x1, entity.y2 - entity.y1)
             if (entity.type == "Circle") {
                 "Ø " + String.format(java.util.Locale.US, "%.1f", measuredMm * 2f) + " mm"
             } else {
@@ -372,7 +376,7 @@ fun SketchWorkspace(
         ) {
             Text(
                 dimensionResult ?: selectedMeasure?.let { "SELECTED • " + it + " • Grid " + gridStepMm + " mm" }
-                    ?: ("SKETCH 2D • Grid " + gridStepMm + " mm/kotak • Snap endpoint aktif"),
+                    ?: ("SKETCH 2D • Ruang kerja 1200 × 800 mm • Grid " + gridStepMm + " mm"),
                 color = Color(0xFF9AA8B5), fontSize = 9.sp
             )
             if (selectedEntity != null && selectedEntity.type == "Line" && canvasSize.width > 0) {
@@ -402,7 +406,7 @@ fun SketchWorkspace(
                             singleLine = true
                         )
                         dimensionError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                        Text("Arah garis dipertahankan. Grid: $gridStepMm mm/kotak.", fontSize = 11.sp, color = Color.Gray)
+                        Text("Arah garis dipertahankan. Ukuran memakai koordinat milimeter.", fontSize = 11.sp, color = Color.Gray)
                     }
                 },
                 confirmButton = {
@@ -412,19 +416,18 @@ fun SketchWorkspace(
                             dimensionError = "Masukkan ukuran lebih besar dari 0."
                         } else {
                             val current = entities.getOrNull(selectedIndex)
-                            if (current != null && canvasSize.width > 0 && canvasSize.height > 0) {
-                                val dxPx = (current.x2 - current.x1) * canvasSize.width
-                                val dyPx = (current.y2 - current.y1) * canvasSize.height
-                                val currentPx = hypot(dxPx, dyPx)
-                                if (currentPx < 0.001f) {
+                            if (current != null) {
+                                val dxMm = current.x2 - current.x1
+                                val dyMm = current.y2 - current.y1
+                                val currentLengthMm = hypot(dxMm, dyMm)
+                                if (currentLengthMm < 0.001f) {
                                     dimensionError = "Garis terlalu pendek untuk menentukan arah."
                                 } else {
-                                    val targetPx = targetMm / gridStepMm * (canvasSize.width / 24f)
-                                    val ux = dxPx / currentPx
-                                    val uy = dyPx / currentPx
+                                    val ux = dxMm / currentLengthMm
+                                    val uy = dyMm / currentLengthMm
                                     val nextEntity = current.copy(
-                                        x2 = current.x1 + (ux * targetPx / canvasSize.width),
-                                        y2 = current.y1 + (uy * targetPx / canvasSize.height)
+                                        x2 = current.x1 + ux * targetMm,
+                                        y2 = current.y1 + uy * targetMm
                                     )
                                     val next = entities.toMutableList().also { it[selectedIndex] = nextEntity }
                                     applyChange(next)
