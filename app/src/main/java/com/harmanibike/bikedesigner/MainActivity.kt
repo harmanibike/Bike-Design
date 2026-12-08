@@ -205,7 +205,17 @@ private fun DesignerHome() {
                             .background(Color(0xFF111A22), RoundedCornerShape(14.dp))
                     ) {
                         if (workspaceMode == "Sketch 2D") {
-                            SketchWorkspace(entities = sketchEntities, onEntitiesChange = { sketchEntities = it }, modifier = Modifier.fillMaxSize())
+                            SketchWorkspace(
+                                entities = sketchEntities,
+                                onEntitiesChange = { sketchEntities = it },
+                                modifier = Modifier.fillMaxSize(),
+                                topTubeMm = topTube,
+                                seatTubeMm = seatTube,
+                                wheelbaseMm = wheelbase,
+                                seatAngleDeg = seatAngle,
+                                headAngleDeg = headAngle,
+                                wheelDiameterMm = wheelDiameter
+                            )
                         } else {
                             AndroidView(
                                 factory = { context -> BikeGLSurfaceView(context) },
