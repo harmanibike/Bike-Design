@@ -36,6 +36,7 @@ fun SketchWorkspace(
     var undoStack by remember { mutableStateOf(emptyList<List<SketchEntity>>()) }
     var redoStack by remember { mutableStateOf(emptyList<List<SketchEntity>>()) }
     var gridStepMm by remember { mutableIntStateOf(25) }
+    var dimensionResult by remember { mutableStateOf<String?>(null) }
 
     fun applyChange(next: List<SketchEntity>) {
         if (next == entities) return
@@ -63,10 +64,10 @@ fun SketchWorkspace(
 
     Column(modifier.background(Color(0xFF111A22), RoundedCornerShape(12.dp)).padding(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("Select", "Line", "Circle", "Erase").forEach { item ->
+            listOf("Select", "Line", "Circle", "Dimension", "Erase").forEach { item ->
                 val selected = tool == item
                 FilledTonalButton(
-                    onClick = { tool = item; firstPoint = null; moveAnchor = null; selectedIndex = -1 },
+                    onClick = { tool = item; firstPoint = null; moveAnchor = null; selectedIndex = -1; dimensionResult = null },
                     contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = if (selected) Color(0xFF28543F) else Color(0xFF202C38),
@@ -125,6 +126,7 @@ fun SketchWorkspace(
                 "Line" -> if (firstPoint == null) "LINE • Tap titik awal, lalu titik akhir" else "LINE • Tap titik akhir"
                 "Circle" -> if (firstPoint == null) "CIRCLE • Tap pusat, lalu radius" else "CIRCLE • Tap titik radius"
                 "Erase" -> "ERASE • Tap objek (maks. jarak pilih 4% kanvas)"
+                "Dimension" -> if (firstPoint == null) "DIMENSION • Tap titik pertama lalu titik kedua" else "DIMENSION • Tap titik kedua"
                 else -> if (moveAnchor == null) "SELECT • Tap objek untuk memilih" else "SELECT • Tap lokasi baru untuk memindahkan"
             },
             color = Color(0xFF9AA8B5), fontSize = 10.sp,
@@ -135,13 +137,27 @@ fun SketchWorkspace(
                 .background(Color(0xFFF8FAFC), RoundedCornerShape(6.dp))
                 .pointerInput(tool, entities, selectedIndex, moveAnchor) {
                     detectTapGestures { tap ->
-                        val p = Offset((tap.x / size.width).coerceIn(0f, 1f), (tap.y / size.height).coerceIn(0f, 1f))
+                        val raw = Offset((tap.x / size.width).coerceIn(0f, 1f), (tap.y / size.height).coerceIn(0f, 1f))
+                        val endpoints = entities.flatMap { listOf(Offset(it.x1, it.y1), Offset(it.x2, it.y2)) }
+                        val nearestEndpoint = endpoints.minByOrNull { hypot(it.x - raw.x, it.y - raw.y) }
+                        val p = if (nearestEndpoint != null && hypot(nearestEndpoint.x - raw.x, nearestEndpoint.y - raw.y) <= 0.025f) nearestEndpoint else raw
                         when (tool) {
                             "Line", "Circle" -> {
                                 val start = firstPoint
-                                if (start == null) firstPoint = p
+                                if (start == null) { firstPoint = p; dimensionResult = null }
                                 else {
                                     applyChange(entities + SketchEntity(tool, start.x, start.y, p.x, p.y))
+                                    firstPoint = null
+                                }
+                            }
+                            "Dimension" -> {
+                                val start = firstPoint
+                                if (start == null) { firstPoint = p; dimensionResult = null }
+                                else {
+                                    val dxPx = (p.x - start.x) * size.width
+                                    val dyPx = (p.y - start.y) * size.height
+                                    val mm = hypot(dxPx, dyPx) / (size.width / 24f) * gridStepMm
+                                    dimensionResult = "DIMENSION • " + String.format(java.util.Locale.US, "%.1f mm", mm)
                                     firstPoint = null
                                 }
                             }
@@ -220,8 +236,8 @@ fun SketchWorkspace(
             }
         }
         Text(
-            selectedMeasure?.let { "SELECTED • " + it + " • Grid " + gridStepMm + " mm" }
-                ?: ("SKETCH 2D • Grid " + gridStepMm + " mm/kotak • Pilih objek untuk melihat ukuran"),
+            dimensionResult ?: selectedMeasure?.let { "SELECTED • " + it + " • Grid " + gridStepMm + " mm" }
+                ?: ("SKETCH 2D • Grid " + gridStepMm + " mm/kotak • Snap endpoint aktif"),
             color = Color(0xFF9AA8B5), fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp)
         )
     }
