@@ -185,6 +185,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val frame = ArrayList<Float>()
         val solidFrame = ArrayList<Float>()
         val wheels = ArrayList<Float>()
+        val tires = ArrayList<Float>()
+        val rims = ArrayList<Float>()
         val details = ArrayList<Float>()
         val dimensions = ArrayList<Float>()
         val halfWheelbase = (wheelbaseMm / 1050f).coerceIn(0.8f, 1.25f)
@@ -236,23 +238,26 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         circle(details, rear, wheelY, rotorRadius)
         circle(details, front, wheelY, rotorRadius)
 
+        // Tire sidewalls and rim lips are generated as filled annular meshes.
+        val tireHalfWidth = (tireWidthMm / 35f * 0.028f).coerceIn(0.014f, 0.052f)
         for (centerX in listOf(rear, front)) {
+            addRingBand(tires, centerX, wheelY, radius, radius - 0.055f, -tireHalfWidth)
+            addRingBand(tires, centerX, wheelY, radius, radius - 0.055f, tireHalfWidth)
+            addRingBand(rims, centerX, wheelY, radius - 0.065f, radius - 0.095f, -tireHalfWidth * 0.72f)
+            addRingBand(rims, centerX, wheelY, radius - 0.065f, radius - 0.095f, tireHalfWidth * 0.72f)
             for (i in 0 until 48) {
                 val a = (i * 2.0 * Math.PI / 48.0).toFloat()
                 val b = ((i + 1) * 2.0 * Math.PI / 48.0).toFloat()
-                segment(wheels, centerX + radius * cos(a), wheelY + radius * sin(a), 0f,
-                    centerX + radius * cos(b), wheelY + radius * sin(b), 0f)
+                segment(wheels, centerX + (radius - 0.075f) * cos(a), wheelY + (radius - 0.075f) * sin(a), 0f,
+                    centerX + (radius - 0.075f) * cos(b), wheelY + (radius - 0.075f) * sin(b), 0f)
             }
             for (i in 0 until 12) {
                 val a = (i * 2.0 * Math.PI / 12.0).toFloat()
                 segment(details, centerX, wheelY, 0f,
-                    centerX + radius * cos(a), wheelY + radius * sin(a), 0f)
+                    centerX + (radius - 0.09f) * cos(a), wheelY + (radius - 0.09f) * sin(a), 0f)
             }
             circle(details, centerX, wheelY, 0.07f)
         }
-
-        // Tire width guide, offset from the wheel plane.
-        val tireHalfWidth = (tireWidthMm / 35f * 0.018f).coerceIn(0.010f, 0.038f)
         for (centerX in listOf(rear, front)) {
             for (i in 0 until 48) {
                 val a = (i * 2.0 * Math.PI / 48.0).toFloat()
@@ -291,13 +296,31 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         if (viewMode == "3D") {
             draw(solidFrame, materialColor[0], materialColor[1], materialColor[2], 1f, GLES20.GL_TRIANGLES, 1f)
             draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 2f)
+            draw(tires, 0.055f, 0.065f, 0.075f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(rims, 0.58f, 0.64f, 0.69f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
             draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
         } else {
             draw(frame, 0.32f, 0.92f, 0.62f, 1f, GLES20.GL_LINES, 2.6f)
+            draw(tires, 0.12f, 0.14f, 0.15f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(rims, 0.65f, 0.70f, 0.74f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(wheels, 0.86f, 0.90f, 0.82f, 1f, GLES20.GL_LINES, 2.2f)
             draw(details, 0.95f, 0.72f, 0.35f, 1f, GLES20.GL_LINES, 2f)
             draw(dimensions, 0.96f, 0.78f, 0.36f, 1f, GLES20.GL_LINES, 1.8f)
+        }
+    }
+
+    private fun addRingBand(out: MutableList<Float>, cx: Float, cy: Float, outer: Float, inner: Float, z: Float) {
+        val steps = 64
+        for (i in 0 until steps) {
+            val a = (i * 2.0 * Math.PI / steps).toFloat()
+            val b = ((i + 1) * 2.0 * Math.PI / steps).toFloat()
+            val ox1 = cx + outer * cos(a); val oy1 = cy + outer * sin(a)
+            val ox2 = cx + outer * cos(b); val oy2 = cy + outer * sin(b)
+            val ix1 = cx + inner * cos(a); val iy1 = cy + inner * sin(a)
+            val ix2 = cx + inner * cos(b); val iy2 = cy + inner * sin(b)
+            out.addAll(listOf(ox1, oy1, z, ix1, iy1, z, ix2, iy2, z))
+            out.addAll(listOf(ox1, oy1, z, ix2, iy2, z, ox2, oy2, z))
         }
     }
 
