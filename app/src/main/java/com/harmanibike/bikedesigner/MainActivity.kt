@@ -214,7 +214,9 @@ private fun DesignerHome() {
                                 wheelbaseMm = wheelbase,
                                 seatAngleDeg = seatAngle,
                                 headAngleDeg = headAngle,
-                                wheelDiameterMm = wheelDiameter
+                                wheelDiameterMm = wheelDiameter,
+                                tubeDiameterMm = tubeDiameter,
+                                crankLengthMm = crankLength
                             )
                         } else {
                             AndroidView(
