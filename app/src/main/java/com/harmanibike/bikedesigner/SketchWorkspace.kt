@@ -16,8 +16,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
 
 data class SketchEntity(
     val type: String,
@@ -37,6 +35,7 @@ fun SketchWorkspace(
     var moveAnchor by remember { mutableStateOf<Offset?>(null) }
     var undoStack by remember { mutableStateOf(emptyList<List<SketchEntity>>()) }
     var redoStack by remember { mutableStateOf(emptyList<List<SketchEntity>>()) }
+    var gridStepMm by remember { mutableIntStateOf(25) }
 
     fun applyChange(next: List<SketchEntity>) {
         if (next == entities) return
@@ -109,6 +108,18 @@ fun SketchWorkspace(
                 Text("Clear all", color = Color(0xFFFF9B8F), fontSize = 10.sp)
             }
         }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("GRID", color = Color(0xFF9AA8B5), fontSize = 9.sp)
+            listOf(5, 10, 25, 50).forEach { step ->
+                FilterChip(
+                    selected = gridStepMm == step,
+                    onClick = { gridStepMm = step },
+                    label = { Text("$step mm", fontSize = 9.sp) },
+                    modifier = Modifier.height(28.dp)
+                )
+            }
+        }
         Text(
             when (tool) {
                 "Line" -> if (firstPoint == null) "LINE • Tap titik awal, lalu titik akhir" else "LINE • Tap titik akhir"
@@ -169,15 +180,16 @@ fun SketchWorkspace(
                     }
                 }
         ) {
-            val step = size.width / 24f
-            for (x in 0..24) {
-                val px = x * step
-                drawLine(Color(0xFFE7EBEF), Offset(px, 0f), Offset(px, size.height), 1f)
+            val cellPx = size.width / 24f
+            var x = 0f
+            while (x <= size.width) {
+                drawLine(Color(0xFFE7EBEF), Offset(x, 0f), Offset(x, size.height), 1f)
+                x += cellPx
             }
-            val rowStep = size.height / 16f
-            for (y in 0..16) {
-                val py = y * rowStep
-                drawLine(Color(0xFFE7EBEF), Offset(0f, py), Offset(size.width, py), 1f)
+            var y = 0f
+            while (y <= size.height) {
+                drawLine(Color(0xFFE7EBEF), Offset(0f, y), Offset(size.width, y), 1f)
+                y += cellPx
             }
             entities.forEachIndexed { index, e ->
                 val a = Offset(e.x1 * size.width, e.y1 * size.height)
@@ -197,8 +209,19 @@ fun SketchWorkspace(
                 drawCircle(Color(0xFFE09B35), 7f, Offset(it.x * size.width, it.y * size.height))
             }
         }
+        val selectedEntity = entities.getOrNull(selectedIndex)
+        val selectedMeasure = selectedEntity?.let { entity ->
+            val normalizedLength = hypot(entity.x2 - entity.x1, entity.y2 - entity.y1)
+            val canvasWidthMm = 24f * gridStepMm
+            if (entity.type == "Circle") {
+                "Ø " + (normalizedLength * canvasWidthMm * 2f).toInt() + " mm"
+            } else {
+                "Panjang " + (normalizedLength * canvasWidthMm).toInt() + " mm"
+            }
+        }
         Text(
-            "SKETCH 2D • Select/move • Undo/Redo • Grid masih visual, belum skala CAD mm",
+            selectedMeasure?.let { "SELECTED • " + it + " • Grid " + gridStepMm + " mm" }
+                ?: ("SKETCH 2D • Grid " + gridStepMm + " mm/kotak • Pilih objek untuk melihat ukuran"),
             color = Color(0xFF9AA8B5), fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp)
         )
     }
