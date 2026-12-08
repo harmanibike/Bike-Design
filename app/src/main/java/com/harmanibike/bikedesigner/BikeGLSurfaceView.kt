@@ -151,12 +151,24 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val vertex = """
             uniform mat4 uMvp;
             attribute vec3 aPosition;
-            void main() { gl_Position = uMvp * vec4(aPosition, 1.0); }
+            varying float vLight;
+            void main() {
+                vec3 pseudoNormal = normalize(vec3(aPosition.x * 0.18, aPosition.y * 0.24, 1.0));
+                vec3 lightDirection = normalize(vec3(-0.45, 0.72, 0.85));
+                float diffuse = max(dot(pseudoNormal, lightDirection), 0.0);
+                float upperFill = 0.08 * max(aPosition.y, 0.0);
+                vLight = clamp(0.62 + 0.34 * diffuse + upperFill, 0.58, 1.12);
+                gl_Position = uMvp * vec4(aPosition, 1.0);
+            }
         """.trimIndent()
         val fragment = """
             precision mediump float;
             uniform vec4 uColor;
-            void main() { gl_FragColor = uColor; }
+            varying float vLight;
+            void main() {
+                vec3 base = uColor.rgb * vLight;
+                gl_FragColor = vec4(min(base, vec3(1.0)), uColor.a);
+            }
         """.trimIndent()
         val vs = shader(GLES20.GL_VERTEX_SHADER, vertex)
         val fs = shader(GLES20.GL_FRAGMENT_SHADER, fragment)
