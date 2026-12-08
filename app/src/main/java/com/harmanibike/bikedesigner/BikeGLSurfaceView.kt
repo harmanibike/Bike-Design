@@ -237,24 +237,25 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val forkBendY = modelY(frameGeometry.forkBend)
 
         // Parametric bicycle frame tubes.
-        frameSegment(frame, solidFrame, rear, wheelY, 0f, bbX, bbY, 0f)
-        frameSegment(frame, solidFrame, bbX, bbY, 0f, seatX, seatY, 0f)
-        frameSegment(frame, solidFrame, seatX, seatY, 0f, rear, wheelY, 0f)
-        frameSegment(frame, solidFrame, seatX, seatY, 0f, headTopX, headTopY, 0f)
-        frameSegment(frame, solidFrame, headX, headY, 0f, bbX, bbY, 0f)
+        frameSegment(frame, solidFrame, rear, wheelY, 0f, bbX, bbY, 0f, 0.78f, 0.72f)
+        frameSegment(frame, solidFrame, bbX, bbY, 0f, seatX, seatY, 0f, 1.0f, 0.92f)
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, rear, wheelY, 0f, 0.66f, 0.72f)
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, headTopX, headTopY, 0f, 0.94f, 0.88f)
+        frameSegment(frame, solidFrame, headX, headY, 0f, bbX, bbY, 0f, 1.08f, 0.82f)
         frameSegment(frame, solidFrame, seatX, seatY, 0f, seatX - 0.05f, seatY + 0.34f, 0f)
-        frameSegment(frame, solidFrame, headX, headY, 0f, headTopX, headTopY, 0f)
-        frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX + 0.26f, headTopY + 0.03f, 0f)
-        frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX - 0.24f, headTopY + 0.01f, 0f)
+        // Oversized head tube and integrated headset lips.
+        frameSegment(frame, solidFrame, headX, headY, 0f, headTopX, headTopY, 0f, 1.38f, 1.38f)
+        frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX + 0.26f, headTopY + 0.03f, 0f, 0.82f, 0.82f)
+        frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX - 0.24f, headTopY + 0.01f, 0f, 0.82f, 0.82f)
         // Twin fork blades with a small crown bridge and rake offset.
         val forkX = forkBendX
         val forkY = forkBendY
         val forkHalfWidth = 0.075f
-        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, forkY, -forkHalfWidth)
-        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, forkY, forkHalfWidth)
-        frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, forkX, forkY, forkHalfWidth)
-        frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, front, wheelY, -forkHalfWidth)
-        frameSegment(frame, solidFrame, forkX, forkY, forkHalfWidth, front, wheelY, forkHalfWidth)
+        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, forkY, -forkHalfWidth, 0.78f, 0.68f)
+        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, forkY, forkHalfWidth, 0.78f, 0.68f)
+        frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, forkX, forkY, forkHalfWidth, 1.35f, 1.35f)
+        frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, front, wheelY, -forkHalfWidth, 0.68f, 0.56f)
+        frameSegment(frame, solidFrame, forkX, forkY, forkHalfWidth, front, wheelY, forkHalfWidth, 0.68f, 0.56f)
         val stemReach = (stemLengthMm / 90f * 0.18f).coerceIn(0.08f, 0.28f)
         val stemEndX = headTopX + stemReach
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, stemEndX, headTopY + 0.025f, 0f)
@@ -404,7 +405,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
 
     private fun frameSegment(
         lines: MutableList<Float>, triangles: MutableList<Float>,
-        ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float
+        ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float,
+        radiusScale: Float = 1f, endRadiusScale: Float = radiusScale
     ) {
         segment(lines, ax, ay, az, bx, by, bz)
         val dx = bx - ax
@@ -426,23 +428,25 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val sx = uy * rz - uz * ry
         val sy = uz * rx - ux * rz
         val sz = ux * ry - uy * rx
-        val radius = (tubeDiameterMm / 32f * 0.027f).coerceIn(0.018f, 0.04f)
-        val sides = 10
+        val baseRadius = (tubeDiameterMm / 32f * 0.027f).coerceIn(0.018f, 0.04f)
+        val radiusA = baseRadius * radiusScale
+        val radiusB = baseRadius * endRadiusScale
+        val sides = 16
         for (i in 0 until sides) {
             val a = (i * 2.0 * Math.PI / sides).toFloat()
             val b = ((i + 1) * 2.0 * Math.PI / sides).toFloat()
-            val ax1 = ax + radius * (rx * cos(a) + sx * sin(a))
-            val ay1 = ay + radius * (ry * cos(a) + sy * sin(a))
-            val az1 = az + radius * (rz * cos(a) + sz * sin(a))
-            val bx1 = ax + radius * (rx * cos(b) + sx * sin(b))
-            val by1 = ay + radius * (ry * cos(b) + sy * sin(b))
-            val bz1 = az + radius * (rz * cos(b) + sz * sin(b))
-            val ax2 = bx + radius * (rx * cos(a) + sx * sin(a))
-            val ay2 = by + radius * (ry * cos(a) + sy * sin(a))
-            val az2 = bz + radius * (rz * cos(a) + sz * sin(a))
-            val bx2 = bx + radius * (rx * cos(b) + sx * sin(b))
-            val by2 = by + radius * (ry * cos(b) + sy * sin(b))
-            val bz2 = bz + radius * (rz * cos(b) + sz * sin(b))
+            val ax1 = ax + radiusA * (rx * cos(a) + sx * sin(a))
+            val ay1 = ay + radiusA * (ry * cos(a) + sy * sin(a))
+            val az1 = az + radiusA * (rz * cos(a) + sz * sin(a))
+            val bx1 = ax + radiusA * (rx * cos(b) + sx * sin(b))
+            val by1 = ay + radiusA * (ry * cos(b) + sy * sin(b))
+            val bz1 = az + radiusA * (rz * cos(b) + sz * sin(b))
+            val ax2 = bx + radiusB * (rx * cos(a) + sx * sin(a))
+            val ay2 = by + radiusB * (ry * cos(a) + sy * sin(a))
+            val az2 = bz + radiusB * (rz * cos(a) + sz * sin(a))
+            val bx2 = bx + radiusB * (rx * cos(b) + sx * sin(b))
+            val by2 = by + radiusB * (ry * cos(b) + sy * sin(b))
+            val bz2 = bz + radiusB * (rz * cos(b) + sz * sin(b))
             triangles.addAll(listOf(
                 ax1, ay1, az1, ax2, ay2, az2, bx2, by2, bz2,
                 ax1, ay1, az1, bx2, by2, bz2, bx1, by1, bz1
