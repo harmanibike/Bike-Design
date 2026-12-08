@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun DesignerHome() {
+    // Geometry parameters are shared with the dedicated CAD frame solver.
     var activeTab by remember { mutableStateOf("Frame") }
     var blueprintMode by remember { mutableStateOf("3D") }
     var workspaceMode by remember { mutableStateOf("3D Model") }
