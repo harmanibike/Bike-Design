@@ -32,6 +32,7 @@ class BikeGLSurfaceView(context: Context) : GLSurfaceView(context) {
     }
 
     fun setViewMode(mode: String) { bikeRenderer.setViewMode(mode) }
+    fun resetCamera() { bikeRenderer.resetCamera() }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
@@ -128,6 +129,12 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     private val vp = FloatArray(16)
     private val mvp = FloatArray(16)
     @Volatile private var viewportRatio = 1f
+
+    fun resetCamera() {
+        yaw = -12f
+        pitch = 8f
+        cameraDistance = 4.2f
+    }
 
     fun rotate(dx: Float, dy: Float) {
         yaw = (yaw + dx) % 360f
