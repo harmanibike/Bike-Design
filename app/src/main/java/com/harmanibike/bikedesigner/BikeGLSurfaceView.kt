@@ -286,8 +286,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         // Tire sidewalls and rim lips are generated as filled annular meshes.
         val tireHalfWidth = (tireWidthMm / 35f * 0.028f).coerceIn(0.014f, 0.052f)
         for (centerX in listOf(rear, front)) {
-            addRingBand(tires, centerX, wheelY, radius, radius - 0.055f, -tireHalfWidth)
-            addRingBand(tires, centerX, wheelY, radius, radius - 0.055f, tireHalfWidth)
+            // Rounded pneumatic tire: a 3D torus with an elliptical rubber cross-section.
+            addTireMesh(tires, centerX, wheelY, radius - 0.035f, 0.047f, tireHalfWidth)
             addRingBand(rims, centerX, wheelY, radius - 0.065f, radius - 0.095f, -tireHalfWidth * 0.72f)
             addRingBand(rims, centerX, wheelY, radius - 0.065f, radius - 0.095f, tireHalfWidth * 0.72f)
             for (i in 0 until 48) {
@@ -303,15 +303,6 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             }
             circle(details, centerX, wheelY, 0.07f)
         }
-        for (centerX in listOf(rear, front)) {
-            for (i in 0 until 48) {
-                val a = (i * 2.0 * Math.PI / 48.0).toFloat()
-                val b = ((i + 1) * 2.0 * Math.PI / 48.0).toFloat()
-                segment(details, centerX + radius * cos(a), wheelY + radius * sin(a), -tireHalfWidth,
-                    centerX + radius * cos(b), wheelY + radius * sin(b), -tireHalfWidth)
-            }
-        }
-
         // Dimension guides for the side-elevation technical view.
         if (viewMode == "Side") {
             val dimY = -1.12f
@@ -340,7 +331,6 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         }
         if (viewMode == "3D") {
             draw(solidFrame, materialColor[0], materialColor[1], materialColor[2], 1f, GLES20.GL_TRIANGLES, 1f)
-            draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 2f)
             draw(tires, 0.055f, 0.065f, 0.075f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rims, 0.58f, 0.64f, 0.69f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
@@ -354,6 +344,33 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             draw(wheels, 0.86f, 0.90f, 0.82f, 1f, GLES20.GL_LINES, 2.2f)
             draw(details, 0.95f, 0.72f, 0.35f, 1f, GLES20.GL_LINES, 2f)
             draw(dimensions, 0.96f, 0.78f, 0.36f, 1f, GLES20.GL_LINES, 1.8f)
+        }
+    }
+
+    private fun addTireMesh(out: MutableList<Float>, cx: Float, cy: Float, majorRadius: Float, sectionRadius: Float, halfWidth: Float) {
+        val around = 72
+        val cross = 16
+        for (i in 0 until around) {
+            val a0 = (i * 2.0 * Math.PI / around).toFloat()
+            val a1 = ((i + 1) * 2.0 * Math.PI / around).toFloat()
+            for (j in 0 until cross) {
+                val b0 = (j * 2.0 * Math.PI / cross).toFloat()
+                val b1 = ((j + 1) * 2.0 * Math.PI / cross).toFloat()
+                fun vertex(a: Float, b: Float): FloatArray {
+                    val section = sectionRadius * cos(b)
+                    val z = halfWidth * sin(b)
+                    val radial = majorRadius + section
+                    return floatArrayOf(cx + radial * cos(a), cy + radial * sin(a), z)
+                }
+                val p0 = vertex(a0, b0)
+                val p1 = vertex(a1, b0)
+                val p2 = vertex(a1, b1)
+                val p3 = vertex(a0, b1)
+                out.addAll(listOf(
+                    p0[0],p0[1],p0[2], p1[0],p1[1],p1[2], p2[0],p2[1],p2[2],
+                    p0[0],p0[1],p0[2], p2[0],p2[1],p2[2], p3[0],p3[1],p3[2]
+                ))
+            }
         }
     }
 
