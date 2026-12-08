@@ -216,7 +216,9 @@ private fun DesignerHome() {
                                 headAngleDeg = headAngle,
                                 wheelDiameterMm = wheelDiameter,
                                 tubeDiameterMm = tubeDiameter,
-                                crankLengthMm = crankLength
+                                crankLengthMm = crankLength,
+                                forkRakeMm = forkRake,
+                                chainringTeeth = chainringTeeth
                             )
                         } else {
                             AndroidView(
