@@ -1,0 +1,206 @@
+package com.harmanibike.bikedesigner
+
+import android.content.Context
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
+import android.view.MotionEvent
+import kotlin.math.cos
+import kotlin.math.sin
+
+class BikeGLSurfaceView(context: Context) : GLSurfaceView(context) {
+    private val bikeRenderer = BikeRenderer()
+    private var previousX = 0f
+    private var previousY = 0f
+    private var previousDistance = 0f
+
+    init {
+        setEGLContextClientVersion(2)
+        setRenderer(bikeRenderer)
+        renderMode = RENDERMODE_CONTINUOUSLY
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                previousX = event.x
+                previousY = event.y
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> previousDistance = spacing(event)
+            MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount == 1) {
+                    val dx = event.x - previousX
+                    val dy = event.y - previousY
+                    bikeRenderer.rotate(dx * 0.55f, dy * 0.55f)
+                    previousX = event.x
+                    previousY = event.y
+                } else if (event.pointerCount >= 2) {
+                    val distance = spacing(event)
+                    if (previousDistance > 0f) bikeRenderer.zoom((previousDistance - distance) * 0.006f)
+                    previousDistance = distance
+                }
+            }
+            MotionEvent.ACTION_POINTER_UP -> previousDistance = 0f
+        }
+        return true
+    }
+
+    private fun spacing(e: MotionEvent): Float {
+        val dx = e.getX(0) - e.getX(1)
+        val dy = e.getY(0) - e.getY(1)
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+}
+
+private class BikeRenderer : GLSurfaceView.Renderer {
+    @Volatile private var yaw = -12f
+    @Volatile private var pitch = 8f
+    @Volatile private var cameraDistance = 4.2f
+    private var program = 0
+    private var positionHandle = 0
+    private var mvpHandle = 0
+    private var colorHandle = 0
+    private val projection = FloatArray(16)
+    private val view = FloatArray(16)
+    private val model = FloatArray(16)
+    private val vp = FloatArray(16)
+    private val mvp = FloatArray(16)
+
+    fun rotate(dx: Float, dy: Float) {
+        yaw = (yaw + dx) % 360f
+        pitch = (pitch + dy).coerceIn(-75f, 75f)
+    }
+
+    fun zoom(amount: Float) {
+        cameraDistance = (cameraDistance + amount).coerceIn(2.2f, 7.5f)
+    }
+
+    override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
+        GLES20.glClearColor(0.055f, 0.085f, 0.105f, 1f)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        val vertex = """
+            uniform mat4 uMvp;
+            attribute vec3 aPosition;
+            void main() { gl_Position = uMvp * vec4(aPosition, 1.0); }
+        """.trimIndent()
+        val fragment = """
+            precision mediump float;
+            uniform vec4 uColor;
+            void main() { gl_FragColor = uColor; }
+        """.trimIndent()
+        val vs = shader(GLES20.GL_VERTEX_SHADER, vertex)
+        val fs = shader(GLES20.GL_FRAGMENT_SHADER, fragment)
+        program = GLES20.glCreateProgram()
+        GLES20.glAttachShader(program, vs)
+        GLES20.glAttachShader(program, fs)
+        GLES20.glLinkProgram(program)
+        positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
+        mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
+        colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+    }
+
+    override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
+        GLES20.glViewport(0, 0, width, height)
+        val ratio = width.toFloat() / height.coerceAtLeast(1)
+        Matrix.perspectiveM(projection, 0, 42f, ratio, 0.1f, 30f)
+    }
+
+    override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        Matrix.setLookAtM(view, 0, 0f, 0f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
+        Matrix.setIdentityM(model, 0)
+        Matrix.rotateM(model, 0, pitch, 1f, 0f, 0f)
+        Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
+        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
+        GLES20.glUseProgram(program)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+
+        val frame = ArrayList<Float>()
+        val wheels = ArrayList<Float>()
+        val details = ArrayList<Float>()
+        val rear = -1.0f
+        val front = 1.0f
+        val wheelY = -0.28f
+        val radius = 0.57f
+        val bbX = -0.18f
+        val bbY = -0.28f
+        val seatX = -0.57f
+        val seatY = 0.58f
+        val headX = 0.48f
+        val headY = 0.42f
+
+        // Parametric bicycle frame tubes.
+        segment(frame, rear, wheelY, 0f, bbX, bbY, 0f)
+        segment(frame, bbX, bbY, 0f, seatX, seatY, 0f)
+        segment(frame, seatX, seatY, 0f, rear, wheelY, 0f)
+        segment(frame, seatX, seatY, 0f, headX, headY, 0f)
+        segment(frame, headX, headY, 0f, bbX, bbY, 0f)
+        segment(frame, seatX, seatY, 0f, seatX - 0.05f, 0.92f, 0f)
+        segment(frame, headX, headY, 0f, headX + 0.08f, 0.83f, 0f)
+        segment(frame, headX + 0.08f, 0.83f, 0f, headX + 0.34f, 0.86f, 0f)
+        segment(frame, headX + 0.08f, 0.83f, 0f, headX - 0.18f, 0.84f, 0f)
+        // Fork and stays.
+        segment(frame, headX, headY, 0f, front, wheelY, 0f)
+        segment(frame, bbX, bbY, 0f, rear, wheelY, 0f)
+        segment(frame, bbX, bbY, 0f, bbX + 0.10f, -0.48f, 0f)
+        // Crank and pedals.
+        segment(details, bbX - 0.18f, bbY, 0.03f, bbX + 0.18f, bbY, 0.03f)
+        segment(details, bbX + 0.18f, bbY, 0.03f, bbX + 0.25f, bbY - 0.08f, 0.03f)
+        segment(details, bbX - 0.18f, bbY, 0.03f, bbX - 0.25f, bbY + 0.08f, 0.03f)
+
+        for (centerX in listOf(rear, front)) {
+            for (i in 0 until 48) {
+                val a = (i * 2.0 * Math.PI / 48.0).toFloat()
+                val b = ((i + 1) * 2.0 * Math.PI / 48.0).toFloat()
+                segment(wheels, centerX + radius * cos(a), wheelY + radius * sin(a), 0f,
+                    centerX + radius * cos(b), wheelY + radius * sin(b), 0f)
+            }
+            for (i in 0 until 12) {
+                val a = (i * 2.0 * Math.PI / 12.0).toFloat()
+                segment(details, centerX, wheelY, 0f,
+                    centerX + radius * cos(a), wheelY + radius * sin(a), 0f)
+            }
+            circle(details, centerX, wheelY, 0.07f)
+        }
+
+        draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 3f)
+        draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
+        draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
+    }
+
+    private fun shader(type: Int, source: String): Int {
+        val id = GLES20.glCreateShader(type)
+        GLES20.glShaderSource(id, source)
+        GLES20.glCompileShader(id)
+        return id
+    }
+
+    private fun segment(out: MutableList<Float>, ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float) {
+        out.add(ax); out.add(ay); out.add(az)
+        out.add(bx); out.add(by); out.add(bz)
+    }
+
+    private fun circle(out: MutableList<Float>, cx: Float, cy: Float, r: Float) {
+        for (i in 0 until 24) {
+            val a = (i * 2.0 * Math.PI / 24.0).toFloat()
+            val b = ((i + 1) * 2.0 * Math.PI / 24.0).toFloat()
+            segment(out, cx + r * cos(a), cy + r * sin(a), 0.04f,
+                cx + r * cos(b), cy + r * sin(b), 0.04f)
+        }
+    }
+
+    private fun draw(data: List<Float>, r: Float, g: Float, b: Float, a: Float, mode: Int, lineWidth: Float) {
+        if (data.isEmpty()) return
+        val buffer = java.nio.ByteBuffer.allocateDirect(data.size * 4)
+            .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+        data.forEach { buffer.put(it) }
+        buffer.position(0)
+        GLES20.glEnableVertexAttribArray(positionHandle)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, buffer)
+        GLES20.glUniform4f(colorHandle, r, g, b, a)
+        GLES20.glLineWidth(lineWidth)
+        GLES20.glDrawArrays(mode, 0, data.size / 3)
+        GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+}
