@@ -25,9 +25,10 @@ class BikeGLSurfaceView(context: Context) : GLSurfaceView(context) {
         seatAngle: Float = 73f, headAngle: Float = 73f,
         tubeDiameter: Float = 32f, material: String = "Aluminum", wheelDiameter: Float = 700f, tireWidth: Float = 35f,
         forkRake: Float = 45f, handlebarWidth: Float = 720f, stemLength: Float = 90f,
-        crankLength: Float = 170f, chainringTeeth: Float = 42f, brakeRotor: Float = 160f
+        crankLength: Float = 170f, chainringTeeth: Float = 42f, brakeRotor: Float = 160f,
+        chainstay: Float = 430f, headTube: Float = 160f, bbDrop: Float = 70f
     ) {
-        bikeRenderer.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, material, wheelDiameter, tireWidth, forkRake, handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor)
+        bikeRenderer.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, material, wheelDiameter, tireWidth, forkRake, handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor, chainstay, headTube, bbDrop)
     }
 
     fun setViewMode(mode: String) { bikeRenderer.setViewMode(mode) }
@@ -83,6 +84,9 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     @Volatile private var crankLengthMm = 170f
     @Volatile private var chainringTeeth = 42f
     @Volatile private var brakeRotorMm = 160f
+    @Volatile private var chainstayMm = 430f
+    @Volatile private var headTubeMm = 160f
+    @Volatile private var bbDropMm = 70f
     @Volatile private var viewMode = "3D"
 
     fun setViewMode(mode: String) { viewMode = mode }
@@ -92,7 +96,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         seatAngle: Float = 73f, headAngle: Float = 73f,
         tubeDiameter: Float = 32f, material: String = "Aluminum", wheelDiameter: Float = 700f, tireWidth: Float = 35f,
         forkRake: Float = 45f, handlebarWidth: Float = 720f, stemLength: Float = 90f,
-        crankLength: Float = 170f, chainringTeeth: Float = 42f, brakeRotor: Float = 160f
+        crankLength: Float = 170f, chainringTeeth: Float = 42f, brakeRotor: Float = 160f,
+        chainstay: Float = 430f, headTube: Float = 160f, bbDrop: Float = 70f
     ) {
         topTubeMm = topTube
         seatTubeMm = seatTube
@@ -109,6 +114,9 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         crankLengthMm = crankLength
         this.chainringTeeth = chainringTeeth
         brakeRotorMm = brakeRotor
+        chainstayMm = chainstay
+        headTubeMm = headTube
+        bbDropMm = bbDrop
     }
     private var program = 0
     private var positionHandle = 0
@@ -190,23 +198,36 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val details = ArrayList<Float>()
         val rotors = ArrayList<Float>()
         val dimensions = ArrayList<Float>()
-        val halfWheelbase = (wheelbaseMm / 1050f).coerceIn(0.8f, 1.25f)
-        val rear = -halfWheelbase
-        val front = halfWheelbase
+        val wheelbaseSafe = wheelbaseMm.coerceAtLeast(500f)
+        val mmToModel = 1.8f / wheelbaseSafe
         val wheelY = -0.28f
-        val radius = 0.57f * (wheelDiameterMm / 700f).coerceIn(0.86f, 1.08f)
-        val bbX = -0.18f
-        val bbY = -0.28f
-        val seatLength = 0.95f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
-        val seatRadians = Math.toRadians(seatAngleDeg.toDouble()).toFloat()
-        val seatX = bbX - seatLength * cos(seatRadians)
-        val seatY = bbY + seatLength * sin(seatRadians)
-        val headX = seatX + 1.05f * (topTubeMm / 560f).coerceIn(0.8f, 1.2f)
-        val headY = seatY - 0.12f
-        val headLength = 0.43f
-        val headRadians = Math.toRadians(headAngleDeg.toDouble()).toFloat()
-        val headTopX = headX + headLength * cos(headRadians)
-        val headTopY = headY + headLength * sin(headRadians)
+        val frameGeometry = BikeFrameGeometry.solve(
+            topTubeMm = topTubeMm,
+            seatTubeMm = seatTubeMm,
+            wheelbaseMm = wheelbaseSafe,
+            seatAngleDeg = seatAngleDeg,
+            headAngleDeg = headAngleDeg,
+            wheelDiameterMm = wheelDiameterMm,
+            forkRakeMm = forkRakeMm,
+            chainstayMm = chainstayMm,
+            headTubeMm = headTubeMm,
+            bbDropMm = bbDropMm
+        )
+        fun modelX(point: BikePoint) = -0.9f + point.x * mmToModel
+        fun modelY(point: BikePoint) = wheelY + point.y * mmToModel
+        val rear = modelX(frameGeometry.rearAxle)
+        val front = modelX(frameGeometry.frontAxle)
+        val radius = (wheelDiameterMm.coerceAtLeast(300f) * 0.5f * mmToModel).coerceIn(0.48f, 0.72f)
+        val bbX = modelX(frameGeometry.bottomBracket)
+        val bbY = modelY(frameGeometry.bottomBracket)
+        val seatX = modelX(frameGeometry.seatTop)
+        val seatY = modelY(frameGeometry.seatTop)
+        val headTopX = modelX(frameGeometry.headTop)
+        val headTopY = modelY(frameGeometry.headTop)
+        val headX = modelX(frameGeometry.headBottom)
+        val headY = modelY(frameGeometry.headBottom)
+        val forkBendX = modelX(frameGeometry.forkBend)
+        val forkBendY = modelY(frameGeometry.forkBend)
 
         // Parametric bicycle frame tubes.
         frameSegment(frame, solidFrame, rear, wheelY, 0f, bbX, bbY, 0f)
@@ -219,12 +240,14 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX + 0.26f, headTopY + 0.03f, 0f)
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX - 0.24f, headTopY + 0.01f, 0f)
         // Twin fork blades with a small crown bridge and rake offset.
-        val forkOffset = (forkRakeMm / 45f * 0.045f).coerceIn(0.025f, 0.075f)
-        val forkX = front - forkOffset
+        val forkX = forkBendX
+        val forkY = forkBendY
         val forkHalfWidth = 0.075f
-        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, wheelY, -forkHalfWidth)
-        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, wheelY, forkHalfWidth)
-        frameSegment(frame, solidFrame, forkX, wheelY, -forkHalfWidth, forkX, wheelY, forkHalfWidth)
+        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, forkY, -forkHalfWidth)
+        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, forkY, forkHalfWidth)
+        frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, forkX, forkY, forkHalfWidth)
+        frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, front, wheelY, -forkHalfWidth)
+        frameSegment(frame, solidFrame, forkX, forkY, forkHalfWidth, front, wheelY, forkHalfWidth)
         val stemReach = (stemLengthMm / 90f * 0.18f).coerceIn(0.08f, 0.28f)
         val stemEndX = headTopX + stemReach
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, stemEndX, headTopY + 0.025f, 0f)
