@@ -302,19 +302,28 @@ fun SketchWorkspace(
                 }
             }
             if (showParametricFrame) {
-                val frontX = wheelbaseMm.coerceAtLeast(500f)
-                val bbX = frontX * 0.42f
+                // Shared engineering geometry: wheelbase is axle-to-axle and
+                // chainstay is solved from the BB drop instead of guessed as a percentage.
+                val geometry = BikeFrameGeometry.solve(
+                    topTubeMm = topTubeMm,
+                    seatTubeMm = seatTubeMm,
+                    wheelbaseMm = wheelbaseMm,
+                    seatAngleDeg = seatAngleDeg,
+                    headAngleDeg = headAngleDeg,
+                    wheelDiameterMm = wheelDiameterMm,
+                    forkRakeMm = forkRakeMm
+                )
+                val frontX = geometry.frontAxle.x
+                val bbX = geometry.bottomBracket.x
+                val bbY = geometry.bottomBracket.y
+                val seatTopX = geometry.seatTop.x
+                val seatTopY = geometry.seatTop.y
+                val headTopX = geometry.headTop.x
+                val headTopY = geometry.headTop.y
+                val headBottomX = geometry.headBottom.x
+                val headBottomY = geometry.headBottom.y
                 val seatRad = Math.toRadians(seatAngleDeg.toDouble())
                 val headRad = Math.toRadians(headAngleDeg.toDouble())
-                // Bottom bracket sits 70 mm below the axle line.
-                val bbY = -70f
-                val seatTopX = bbX - seatTubeMm * kotlin.math.cos(seatRad).toFloat()
-                val seatTopY = bbY + seatTubeMm * kotlin.math.sin(seatRad).toFloat()
-                val headTopX = seatTopX + topTubeMm
-                val headTopY = seatTopY
-                val headLength = 160f
-                val headBottomX = headTopX + headLength * kotlin.math.cos(headRad).toFloat()
-                val headBottomY = headTopY - headLength * kotlin.math.sin(headRad).toFloat()
                 val wheelR = wheelDiameterMm.coerceAtLeast(300f) / 2f
                 val minX = -wheelR - 35f
                 val maxX = frontX + wheelR + 35f
@@ -346,9 +355,7 @@ fun SketchWorkspace(
                 drawLine(frameColor, bb, rear, stayWidth, cap = StrokeCap.Round)
                 drawLine(frameColor, seatTop, rear, stayWidth, cap = StrokeCap.Round)
                 // Fork blade uses a perpendicular rake offset while the wheel axle stays fixed.
-                val rakeOffsetX = forkRakeMm.coerceIn(20f, 80f) * kotlin.math.sin(headRad).toFloat()
-                val rakeOffsetY = forkRakeMm.coerceIn(20f, 80f) * kotlin.math.cos(headRad).toFloat()
-                val forkBend = mapPoint(frontX - rakeOffsetX, -rakeOffsetY)
+                val forkBend = mapPoint(geometry.forkBend.x, geometry.forkBend.y)
                 drawLine(frameColor, headBottom, forkBend, mainTubeWidth * 0.78f, cap = StrokeCap.Round)
                 drawLine(frameColor, forkBend, front, mainTubeWidth * 0.68f, cap = StrokeCap.Round)
                 drawCircle(frameColor, wheelR * scale, rear, style = Stroke(width = 3f))
