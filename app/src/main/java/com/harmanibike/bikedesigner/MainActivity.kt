@@ -246,7 +246,7 @@ private fun DesignerHome() {
                             AndroidView(
                                 factory = { context -> BikeGLSurfaceView(context) },
                                 update = { view ->
-                                    view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial, wheelDiameter, tireWidth, forkRake, handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor)
+                                    view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial, wheelDiameter, tireWidth, forkRake, handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor, chainstay, headTube, bbDrop)
                                     view.setViewMode(blueprintMode)
                                 },
                                 modifier = Modifier.fillMaxSize()
