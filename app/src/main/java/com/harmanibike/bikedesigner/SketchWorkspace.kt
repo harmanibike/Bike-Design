@@ -302,6 +302,7 @@ fun SketchWorkspace(
                 }
             }
             if (showParametricFrame) {
+                // Geometry is solved by BikeFrameGeometry in physical millimetres.
                 // Shared engineering geometry: wheelbase is axle-to-axle and
                 // chainstay is solved from the BB drop instead of guessed as a percentage.
                 val geometry = BikeFrameGeometry.solve(
