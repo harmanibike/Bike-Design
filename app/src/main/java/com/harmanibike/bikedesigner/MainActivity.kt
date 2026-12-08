@@ -120,6 +120,17 @@ private fun DesignerHome() {
             chainringTeeth = preferences.getFloat("chainring_teeth", chainringTeeth)
             brakeRotor = preferences.getFloat("brake_rotor", brakeRotor)
             frameMaterial = preferences.getString("frame_material", frameMaterial) ?: frameMaterial
+            // Migrate the legacy single-project save into the multi-project library once.
+            val existingIds = preferences.getStringSet("project_ids", emptySet()) ?: emptySet()
+            if (existingIds.isEmpty()) {
+                val migratedId = java.util.UUID.randomUUID().toString()
+                preferences.edit()
+                    .putString("project_$migratedId", projectSnapshot().toString())
+                    .putStringSet("project_ids", setOf(migratedId))
+                    .apply()
+                currentProjectId = migratedId
+                refreshProjects()
+            }
         }
     }
     Surface(Modifier.fillMaxSize(), color = Ink) {
