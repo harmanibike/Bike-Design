@@ -42,7 +42,10 @@ fun SketchWorkspace(
     tubeDiameterMm: Float = 32f,
     crankLengthMm: Float = 170f,
     forkRakeMm: Float = 45f,
-    chainringTeeth: Float = 42f
+    chainringTeeth: Float = 42f,
+    chainstayMm: Float = 430f,
+    headTubeMm: Float = 160f,
+    bbDropMm: Float = 70f
 ) {
     var tool by remember { mutableStateOf("Line") }
     var firstPoint by remember { mutableStateOf<Offset?>(null) }
@@ -312,7 +315,10 @@ fun SketchWorkspace(
                     seatAngleDeg = seatAngleDeg,
                     headAngleDeg = headAngleDeg,
                     wheelDiameterMm = wheelDiameterMm,
-                    forkRakeMm = forkRakeMm
+                    forkRakeMm = forkRakeMm,
+                    chainstayMm = chainstayMm,
+                    headTubeMm = headTubeMm,
+                    bbDropMm = bbDropMm
                 )
                 val frontX = geometry.frontAxle.x
                 val bbX = geometry.bottomBracket.x
@@ -328,7 +334,7 @@ fun SketchWorkspace(
                 val wheelR = wheelDiameterMm.coerceAtLeast(300f) / 2f
                 val minX = -wheelR - 35f
                 val maxX = frontX + wheelR + 35f
-                val minY = -wheelR - 35f
+                val minY = minOf(-wheelR - 35f, geometry.headBottom.y - 35f, bbY - 35f)
                 val maxY = maxOf(seatTopY, headTopY) + 55f
                 val scale = minOf(size.width / (maxX - minX), size.height / (maxY - minY)) * 0.90f
                 val offsetX = (size.width - (maxX - minX) * scale) / 2f
@@ -429,6 +435,15 @@ fun SketchWorkspace(
                 val diaA = mapPoint(frontX + wheelR + 45f, -wheelR)
                 val diaB = mapPoint(frontX + wheelR + 45f, wheelR)
                 dimensionLine(diaA, diaB, "Ø " + wheelDiameterMm.toInt() + " mm")
+                val chainDimA = mapPoint(0f, -wheelR - 105f)
+                val chainDimB = mapPoint(bbX, -wheelR - 105f)
+                dimensionLine(chainDimA, chainDimB, "CHAINSTAY " + chainstayMm.toInt() + " mm")
+                val headDimA = mapPoint(headTopX + 48f, headTopY)
+                val headDimB = mapPoint(headBottomX + 48f, headBottomY)
+                dimensionLine(headDimA, headDimB, "HEAD TUBE " + headTubeMm.toInt() + " mm")
+                val bbDimA = mapPoint(bbX + 28f, 0f)
+                val bbDimB = mapPoint(bbX + 28f, bbY)
+                dimensionLine(bbDimA, bbDimB, "BB DROP " + bbDropMm.toInt() + " mm")
             }
             firstPoint?.let {
                 drawCircle(Color(0xFFE09B35), 7f, worldToScreen(it.x, it.y))
