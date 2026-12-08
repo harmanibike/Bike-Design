@@ -264,13 +264,36 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val barHalf = (handlebarWidthMm / 720f * 0.42f).coerceIn(0.34f, 0.49f)
         frameSegment(frame, solidFrame, stemEndX - barHalf, headTopY + 0.025f, 0f, stemEndX + barHalf, headTopY + 0.025f, 0f)
         frameSegment(frame, solidFrame, bbX, bbY, 0f, bbX + 0.10f, -0.48f, 0f)
-        // Crank and pedals.
+        // Seatpost and sculpted saddle: flattened ellipsoid plus support rails.
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, seatX + 0.015f, seatY - 0.20f, 0f, 0.72f, 0.72f)
+        frameSegment(frame, solidFrame, seatX + 0.015f, seatY - 0.18f, -0.035f,
+            seatX + 0.015f, seatY - 0.18f, 0.035f, 0.42f, 0.42f)
+        addEllipsoid(solidFrame, seatX + 0.045f, seatY - 0.145f, 0f, 0.19f, 0.055f, 0.075f)
+        // Crankset, pedals and chainring.
         val crankArm = (crankLengthMm / 170f * 0.19f).coerceIn(0.16f, 0.21f)
-        segment(details, bbX - crankArm, bbY, 0.03f, bbX + crankArm, bbY, 0.03f)
-        segment(details, bbX + crankArm, bbY, 0.03f, bbX + crankArm + 0.07f, bbY - 0.08f, 0.03f)
-        segment(details, bbX - crankArm, bbY, 0.03f, bbX - crankArm - 0.07f, bbY + 0.08f, 0.03f)
+        frameSegment(frame, solidFrame, bbX - crankArm, bbY, 0.035f, bbX + crankArm, bbY, 0.035f, 0.52f, 0.52f)
+        frameSegment(frame, solidFrame, bbX + crankArm, bbY, 0.035f, bbX + crankArm + 0.075f, bbY - 0.025f, 0.035f, 1.8f, 1.8f)
+        frameSegment(frame, solidFrame, bbX - crankArm, bbY, 0.035f, bbX - crankArm - 0.075f, bbY + 0.025f, 0.035f, 1.8f, 1.8f)
         val ringRadius = (chainringTeeth / 42f * 0.13f).coerceIn(0.09f, 0.17f)
         circle(details, bbX, bbY, ringRadius)
+        // Rear cassette, chain pair and chainring teeth detail.
+        val cassetteRadius = 0.052f
+        circle(details, rear + 0.025f, wheelY, cassetteRadius)
+        val chainZ = 0.055f
+        segment(details, bbX + ringRadius * 0.88f, bbY + ringRadius * 0.48f, chainZ,
+            rear + 0.025f, wheelY + cassetteRadius, chainZ)
+        segment(details, bbX + ringRadius * 0.88f, bbY - ringRadius * 0.48f, chainZ,
+            rear + 0.025f, wheelY - cassetteRadius, chainZ)
+        // Handlebar grips and stem cap details.
+        frameSegment(frame, solidFrame, stemEndX - barHalf, headTopY + 0.025f, 0f,
+            stemEndX - barHalf - 0.075f, headTopY + 0.025f, 0f, 1.45f, 1.45f)
+        frameSegment(frame, solidFrame, stemEndX + barHalf, headTopY + 0.025f, 0f,
+            stemEndX + barHalf + 0.075f, headTopY + 0.025f, 0f, 1.45f, 1.45f)
+        // Solid axle hubs and end caps on both wheels.
+        for (hubX in listOf(rear, front)) {
+            frameSegment(frame, solidFrame, hubX, wheelY, -0.095f, hubX, wheelY, 0.095f, 1.25f, 1.25f)
+            circle(details, hubX, wheelY, 0.035f)
+        }
         val rotorRadius = (brakeRotorMm / 160f * 0.16f).coerceIn(0.13f, 0.21f)
         val rotorInner = rotorRadius * 0.42f
         // Ventilated disc rotors: solid annular faces on both wheel hubs.
@@ -357,6 +380,26 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             draw(wheels, 0.86f, 0.90f, 0.82f, 1f, GLES20.GL_LINES, 2.2f)
             draw(details, 0.95f, 0.72f, 0.35f, 1f, GLES20.GL_LINES, 2f)
             draw(dimensions, 0.96f, 0.78f, 0.36f, 1f, GLES20.GL_LINES, 1.8f)
+        }
+    }
+
+    private fun addEllipsoid(out: MutableList<Float>, cx: Float, cy: Float, cz: Float, rx: Float, ry: Float, rz: Float) {
+        val rings = 12
+        val sides = 24
+        for (i in 0 until rings) {
+            val p0 = (-Math.PI / 2.0 + i * Math.PI / rings).toFloat()
+            val p1 = (-Math.PI / 2.0 + (i + 1) * Math.PI / rings).toFloat()
+            for (j in 0 until sides) {
+                val a0 = (j * 2.0 * Math.PI / sides).toFloat()
+                val a1 = ((j + 1) * 2.0 * Math.PI / sides).toFloat()
+                fun v(p: Float, a: Float): FloatArray {
+                    val cp = cos(p)
+                    return floatArrayOf(cx + rx * cp * cos(a), cy + ry * sin(p), cz + rz * cp * sin(a))
+                }
+                val a = v(p0, a0); val b = v(p1, a0); val d = v(p1, a1); val e = v(p0, a1)
+                out.addAll(listOf(a[0],a[1],a[2], b[0],b[1],b[2], d[0],d[1],d[2],
+                    a[0],a[1],a[2], d[0],d[1],d[2], e[0],e[1],e[2]))
+            }
         }
     }
 
