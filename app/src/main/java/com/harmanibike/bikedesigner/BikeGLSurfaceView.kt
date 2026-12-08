@@ -157,9 +157,12 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             void main() {
                 vec3 n = normalize(aNormal);
                 vec3 lightDirection = normalize(vec3(-0.45, 0.72, 0.85));
-                float diffuse = abs(dot(n, lightDirection));
-                float rim = pow(1.0 - abs(n.z), 2.0) * 0.10;
-                vLight = clamp(0.48 + 0.58 * diffuse + rim, 0.48, 1.12);
+                float diffuse = max(dot(n, lightDirection), 0.0);
+                vec3 viewDirection = normalize(vec3(0.0, 0.0, 1.0));
+                vec3 halfDirection = normalize(lightDirection + viewDirection);
+                float specular = pow(max(dot(n, halfDirection), 0.0), 28.0) * 0.24;
+                float rim = pow(1.0 - abs(n.z), 2.0) * 0.12;
+                vLight = clamp(0.42 + 0.62 * diffuse + specular + rim, 0.34, 1.28);
                 gl_Position = uMvp * vec4(aPosition, 1.0);
             }
         """.trimIndent()
@@ -428,8 +431,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     }
 
     private fun addEllipsoid(out: MutableList<Float>, cx: Float, cy: Float, cz: Float, rx: Float, ry: Float, rz: Float) {
-        val rings = 12
-        val sides = 24
+        val rings = 18
+        val sides = 32
         for (i in 0 until rings) {
             val p0 = (-Math.PI / 2.0 + i * Math.PI / rings).toFloat()
             val p1 = (-Math.PI / 2.0 + (i + 1) * Math.PI / rings).toFloat()
@@ -448,8 +451,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     }
 
     private fun addTireMesh(out: MutableList<Float>, cx: Float, cy: Float, majorRadius: Float, sectionRadius: Float, halfWidth: Float) {
-        val around = 72
-        val cross = 16
+        val around = 96
+        val cross = 24
         for (i in 0 until around) {
             val a0 = (i * 2.0 * Math.PI / around).toFloat()
             val a1 = ((i + 1) * 2.0 * Math.PI / around).toFloat()
@@ -530,7 +533,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val baseRadius = (tubeDiameterMm / 32f * 0.027f).coerceIn(0.018f, 0.04f)
         val radiusA = baseRadius * radiusScale
         val radiusB = baseRadius * endRadiusScale
-        val sides = 16
+        val sides = 32
         for (i in 0 until sides) {
             val a = (i * 2.0 * Math.PI / sides).toFloat()
             val b = ((i + 1) * 2.0 * Math.PI / sides).toFloat()
@@ -577,9 +580,9 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, buffer)
 
         if (mode == GLES20.GL_TRIANGLES) {
-            // Flat per-face normals make the actual solid mesh respond to directional light.
-            val normals = java.nio.ByteBuffer.allocateDirect(data.size * 4)
-                .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+            // Average normals at matching mesh vertices to remove the faceted, polygonal look.
+            // Positions are quantized only for lookup; the original vertex coordinates stay unchanged.
+            val accumulated = HashMap<String, FloatArray>()
             var i = 0
             while (i + 8 < data.size) {
                 val abx = data[i + 3] - data[i]
@@ -592,13 +595,26 @@ private class BikeRenderer : GLSurfaceView.Renderer {
                 val ny = abz * acx - abx * acz
                 val nz = abx * acy - aby * acx
                 val length = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(0.000001f)
-                val x = nx / length
-                val y = ny / length
-                val z = nz / length
-                repeat(3) {
-                    normals.put(x); normals.put(y); normals.put(z)
+                val fx = nx / length
+                val fy = ny / length
+                val fz = nz / length
+                repeat(3) { vertex ->
+                    val p = i + vertex * 3
+                    val key = "${(data[p] * 10000f).toInt()}:${(data[p + 1] * 10000f).toInt()}:${(data[p + 2] * 10000f).toInt()}"
+                    val sum = accumulated.getOrPut(key) { floatArrayOf(0f, 0f, 0f) }
+                    sum[0] += fx; sum[1] += fy; sum[2] += fz
                 }
                 i += 9
+            }
+            val normals = java.nio.ByteBuffer.allocateDirect(data.size * 4)
+                .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+            i = 0
+            while (i + 2 < data.size) {
+                val key = "${(data[i] * 10000f).toInt()}:${(data[i + 1] * 10000f).toInt()}:${(data[i + 2] * 10000f).toInt()}"
+                val sum = accumulated[key] ?: floatArrayOf(0f, 0f, 1f)
+                val length = kotlin.math.sqrt(sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]).coerceAtLeast(0.000001f)
+                normals.put(sum[0] / length); normals.put(sum[1] / length); normals.put(sum[2] / length)
+                i += 3
             }
             normals.position(0)
             GLES20.glEnableVertexAttribArray(normalHandle)
