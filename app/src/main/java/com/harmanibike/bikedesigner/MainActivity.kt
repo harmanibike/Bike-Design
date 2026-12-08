@@ -65,6 +65,7 @@ private fun DesignerHome() {
     val preferences = remember(context) { context.getSharedPreferences("bike_designer_projects", android.content.Context.MODE_PRIVATE) }
 
     fun projectSnapshot() = org.json.JSONObject().apply {
+        put("sketchCoordinateVersion", 2)
         put("name", projectName); put("topTube", topTube); put("seatTube", seatTube)
         put("wheelbase", wheelbase); put("seatAngle", seatAngle); put("headAngle", headAngle)
         put("tubeDiameter", tubeDiameter); put("wheelDiameter", wheelDiameter); put("tireWidth", tireWidth)
@@ -110,12 +111,18 @@ private fun DesignerHome() {
         brakeRotor = p.optDouble("brakeRotor", 160.0).toFloat()
         frameMaterial = p.optString("frameMaterial", "Aluminum")
         val savedSketch = p.optJSONArray("sketchEntities")
+        val sketchVersion = p.optInt("sketchCoordinateVersion", 1)
         sketchEntities = if (savedSketch == null) emptyList() else
             (0 until savedSketch.length()).mapNotNull { index ->
                 runCatching {
                     val e = savedSketch.getJSONObject(index)
-                    SketchEntity(e.optString("type", "Line"), e.optDouble("x1").toFloat(),
-                        e.optDouble("y1").toFloat(), e.optDouble("x2").toFloat(), e.optDouble("y2").toFloat())
+                    val x1 = e.optDouble("x1").toFloat()
+                    val y1 = e.optDouble("y1").toFloat()
+                    val x2 = e.optDouble("x2").toFloat()
+                    val y2 = e.optDouble("y2").toFloat()
+                    if (sketchVersion < 2) SketchEntity(e.optString("type", "Line"),
+                        x1 * 1200f, y1 * 800f, x2 * 1200f, y2 * 800f)
+                    else SketchEntity(e.optString("type", "Line"), x1, y1, x2, y2)
                 }.getOrNull()
             }
         currentProjectId = id
