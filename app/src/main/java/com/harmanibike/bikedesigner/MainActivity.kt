@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun DesignerHome() {
     var activeTab by remember { mutableStateOf("Frame") }
+    var blueprintMode by remember { mutableStateOf("3D") }
     var projectName by remember { mutableStateOf("Untitled bicycle") }
     var topTube by remember { mutableFloatStateOf(560f) }
     var seatTube by remember { mutableFloatStateOf(480f) }
@@ -143,7 +144,10 @@ private fun DesignerHome() {
                     ) {
                         AndroidView(
                             factory = { context -> BikeGLSurfaceView(context) },
-                            update = { it.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial) },
+                            update = { view ->
+                                view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial)
+                                view.setViewMode(blueprintMode)
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
                         Surface(
@@ -157,11 +161,25 @@ private fun DesignerHome() {
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ToolButton("Orbit", Icons.Default.Refresh) {}
-                        ToolButton("Pan", Icons.Default.OpenWith) {}
-                        ToolButton("Zoom", Icons.Default.ZoomIn) {}
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("3D", "Side", "Front", "Top").forEach { mode ->
+                            val selected = blueprintMode == mode
+                            FilledTonalButton(onClick = { blueprintMode = mode },
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = if (selected) Color(0xFF28543F) else Panel,
+                                    contentColor = if (selected) Accent else Color.White
+                                ), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                                Text(mode, fontSize = 10.sp)
+                            }
+                        }
                     }
+                    Spacer(Modifier.height(5.dp))
+                    Text(when (blueprintMode) {
+                        "Side" -> "SIDE ELEVATION  •  TOP TUBE " + topTube.toInt() + " mm  •  WHEELBASE " + wheelbase.toInt() + " mm"
+                        "Front" -> "FRONT ELEVATION  •  FRAME TUBE Ø " + tubeDiameter.toInt() + " mm"
+                        "Top" -> "TOP PLAN  •  SEAT ANGLE " + seatAngle.toInt() + "°  •  HEAD ANGLE " + headAngle.toInt() + "°"
+                        else -> "3D MODEL  •  DRAG TO ORBIT  •  PINCH TO ZOOM"
+                    }, color = Accent, fontSize = 9.sp)
                 }
                 Column(Modifier.width(112.dp)) {
                     Text("DESIGN", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
