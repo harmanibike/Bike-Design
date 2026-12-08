@@ -442,11 +442,62 @@ private fun CompactDimensionSlider(
     unit: String = " mm",
     onValueChange: (Float) -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(30.dp)) {
+    var showExactEditor by remember(label) { mutableStateOf(false) }
+    var exactValue by remember(label, value) { mutableStateOf(value.toString()) }
+    var exactError by remember(label) { mutableStateOf<String?>(null) }
+
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(34.dp)) {
         Text(label, color = Muted, fontSize = 10.sp, modifier = Modifier.width(76.dp))
         Slider(value = value, onValueChange = onValueChange, valueRange = range,
             modifier = Modifier.weight(1f).height(28.dp))
-        Text(value.toInt().toString() + unit, color = Color.White, fontSize = 10.sp,
-            modifier = Modifier.width(58.dp))
+        TextButton(
+            onClick = {
+                exactValue = value.toString()
+                exactError = null
+                showExactEditor = true
+            },
+            contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
+            modifier = Modifier.width(66.dp)
+        ) {
+            Text(value.toInt().toString() + unit, color = Color.White, fontSize = 10.sp)
+        }
+    }
+    if (showExactEditor) {
+        AlertDialog(
+            onDismissRequest = { showExactEditor = false },
+            title = { Text("Atur $label") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = exactValue,
+                        onValueChange = { entered ->
+                            exactValue = entered.filter { it.isDigit() || it == '.' || it == ',' }
+                            exactError = null
+                        },
+                        label = { Text("Nilai$unit") },
+                        singleLine = true
+                    )
+                    Text("Rentang: ${range.start.toInt()}–${range.endInclusive.toInt()}$unit",
+                        color = Muted, fontSize = 11.sp)
+                    exactError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val parsed = exactValue.replace(',', '.').toFloatOrNull()
+                    if (parsed == null) {
+                        exactError = "Masukkan angka yang valid."
+                    } else if (parsed !in range) {
+                        exactError = "Nilai harus berada dalam rentang yang tersedia."
+                    } else {
+                        onValueChange(parsed)
+                        showExactEditor = false
+                    }
+                }) { Text("Terapkan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExactEditor = false }) { Text("Batal") }
+            }
+        )
     }
 }
