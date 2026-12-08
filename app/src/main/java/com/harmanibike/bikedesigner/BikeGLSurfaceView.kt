@@ -142,8 +142,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         when (viewMode) {
-            "Front" -> Matrix.setLookAtM(view, 0, cameraDistance, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
-            "Top" -> Matrix.setLookAtM(view, 0, 0f, cameraDistance, 0f, 0f, 0f, 0f, 0f, -1f)
+            "Front" -> Matrix.setLookAtM(view, 0, cameraDistance, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
+            "Top" -> Matrix.setLookAtM(view, 0, 0f, cameraDistance, 0f, 0f, 0f, 0f, 0f, 0f, -1f)
             else -> Matrix.setLookAtM(view, 0, 0f, 0f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
         }
         Matrix.setIdentityM(model, 0)
