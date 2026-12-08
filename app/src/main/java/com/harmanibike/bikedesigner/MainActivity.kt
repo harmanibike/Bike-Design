@@ -45,6 +45,9 @@ private fun DesignerHome() {
     var topTube by remember { mutableFloatStateOf(560f) }
     var seatTube by remember { mutableFloatStateOf(480f) }
     var wheelbase by remember { mutableFloatStateOf(1050f) }
+    var chainstay by remember { mutableFloatStateOf(430f) }
+    var headTube by remember { mutableFloatStateOf(160f) }
+    var bbDrop by remember { mutableFloatStateOf(70f) }
     var seatAngle by remember { mutableFloatStateOf(73f) }
     var headAngle by remember { mutableFloatStateOf(73f) }
     var tubeDiameter by remember { mutableFloatStateOf(32f) }
@@ -68,7 +71,8 @@ private fun DesignerHome() {
     fun projectSnapshot() = org.json.JSONObject().apply {
         put("sketchCoordinateVersion", 2)
         put("name", projectName); put("topTube", topTube); put("seatTube", seatTube)
-        put("wheelbase", wheelbase); put("seatAngle", seatAngle); put("headAngle", headAngle)
+        put("wheelbase", wheelbase); put("chainstay", chainstay); put("headTube", headTube); put("bbDrop", bbDrop)
+        put("seatAngle", seatAngle); put("headAngle", headAngle)
         put("tubeDiameter", tubeDiameter); put("wheelDiameter", wheelDiameter); put("tireWidth", tireWidth)
         put("forkRake", forkRake); put("handlebarWidth", handlebarWidth); put("stemLength", stemLength)
         put("crankLength", crankLength); put("chainringTeeth", chainringTeeth)
@@ -99,6 +103,9 @@ private fun DesignerHome() {
         topTube = p.optDouble("topTube", 560.0).toFloat()
         seatTube = p.optDouble("seatTube", 480.0).toFloat()
         wheelbase = p.optDouble("wheelbase", 1050.0).toFloat()
+        chainstay = p.optDouble("chainstay", 430.0).toFloat()
+        headTube = p.optDouble("headTube", 160.0).toFloat()
+        bbDrop = p.optDouble("bbDrop", 70.0).toFloat()
         seatAngle = p.optDouble("seatAngle", 73.0).toFloat()
         headAngle = p.optDouble("headAngle", 73.0).toFloat()
         tubeDiameter = p.optDouble("tubeDiameter", 32.0).toFloat()
@@ -135,6 +142,9 @@ private fun DesignerHome() {
             topTube = preferences.getFloat("top_tube", topTube)
             seatTube = preferences.getFloat("seat_tube", seatTube)
             wheelbase = preferences.getFloat("wheelbase", wheelbase)
+            chainstay = preferences.getFloat("chainstay", chainstay)
+            headTube = preferences.getFloat("head_tube", headTube)
+            bbDrop = preferences.getFloat("bb_drop", bbDrop)
             seatAngle = preferences.getFloat("seat_angle", seatAngle)
             headAngle = preferences.getFloat("head_angle", headAngle)
             tubeDiameter = preferences.getFloat("tube_diameter", tubeDiameter)
@@ -183,6 +193,7 @@ private fun DesignerHome() {
                         DropdownMenuItem(text = { Text("New blank project") }, onClick = {
                             currentProjectId = ""; projectName = "Untitled bicycle"
                             topTube = 560f; seatTube = 480f; wheelbase = 1050f
+                            chainstay = 430f; headTube = 160f; bbDrop = 70f
                             seatAngle = 73f; headAngle = 73f; tubeDiameter = 32f
                             wheelDiameter = 700f; tireWidth = 35f; forkRake = 45f
                             handlebarWidth = 720f; stemLength = 90f; crankLength = 170f
@@ -226,6 +237,9 @@ private fun DesignerHome() {
                                 tubeDiameterMm = tubeDiameter,
                                 crankLengthMm = crankLength,
                                 forkRakeMm = forkRake,
+                                chainstayMm = chainstay,
+                                headTubeMm = headTube,
+                                bbDropMm = bbDrop,
                                 chainringTeeth = chainringTeeth
                             )
                         } else {
@@ -332,6 +346,9 @@ private fun DesignerHome() {
                     CompactDimensionSlider("Top tube", topTube, 480f..640f) { topTube = it }
                     CompactDimensionSlider("Seat tube", seatTube, 400f..560f) { seatTube = it }
                     CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
+                    CompactDimensionSlider("Chainstay", chainstay, 390f..470f) { chainstay = it }
+                    CompactDimensionSlider("Head tube", headTube, 100f..220f) { headTube = it }
+                    CompactDimensionSlider("BB drop", bbDrop, 50f..90f) { bbDrop = it }
                     CompactDimensionSlider("Seat angle", seatAngle, 68f..78f, "°") { seatAngle = it }
                     CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
                     CompactDimensionSlider("Tube Ø", tubeDiameter, 25f..45f) { tubeDiameter = it }
