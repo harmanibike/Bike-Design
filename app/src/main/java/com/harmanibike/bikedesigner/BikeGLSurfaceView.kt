@@ -204,6 +204,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val rims = ArrayList<Float>()
         val details = ArrayList<Float>()
         val rotors = ArrayList<Float>()
+        val brakeParts = ArrayList<Float>()
         val dimensions = ArrayList<Float>()
         val wheelbaseSafe = wheelbaseMm.coerceAtLeast(500f)
         val mmToModel = 1.8f / wheelbaseSafe
@@ -275,6 +276,13 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         for (centerX in listOf(rear, front)) {
             addRingBand(rotors, centerX, wheelY, rotorRadius, rotorInner, -0.052f)
             addRingBand(rotors, centerX, wheelY, rotorRadius, rotorInner, 0.052f)
+            // Compact disc-brake caliper body and mounting bridge.
+            val caliperX = centerX + rotorRadius * 0.72f
+            val caliperY = wheelY + rotorRadius * 0.48f
+            frameSegment(brakeParts, brakeParts, caliperX, caliperY, 0.085f,
+                caliperX + 0.085f, caliperY + 0.035f, 0.085f, 1.15f, 0.95f)
+            segment(brakeParts, caliperX + 0.025f, caliperY - 0.015f, 0.09f,
+                caliperX + 0.06f, caliperY - 0.075f, 0.09f)
             circle(details, centerX, wheelY, rotorInner)
             for (i in 0 until 6) {
                 val a = (i * 2.0 * Math.PI / 6.0).toFloat()
@@ -289,8 +297,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         for (centerX in listOf(rear, front)) {
             // Rounded pneumatic tire: a 3D torus with an elliptical rubber cross-section.
             addTireMesh(tires, centerX, wheelY, radius - 0.035f, 0.047f, tireHalfWidth)
-            addRingBand(rims, centerX, wheelY, radius - 0.065f, radius - 0.095f, -tireHalfWidth * 0.72f)
-            addRingBand(rims, centerX, wheelY, radius - 0.065f, radius - 0.095f, tireHalfWidth * 0.72f)
+            // Rounded alloy rim profile nested inside the tire.
+            addTireMesh(rims, centerX, wheelY, radius - 0.095f, 0.012f, tireHalfWidth * 0.62f)
             for (i in 0 until 48) {
                 val a = (i * 2.0 * Math.PI / 48.0).toFloat()
                 val b = ((i + 1) * 2.0 * Math.PI / 48.0).toFloat()
@@ -335,6 +343,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             draw(tires, 0.055f, 0.065f, 0.075f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rims, 0.58f, 0.64f, 0.69f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(brakeParts, 0.10f, 0.12f, 0.14f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
             draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
         } else {
@@ -342,6 +351,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             draw(tires, 0.12f, 0.14f, 0.15f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rims, 0.65f, 0.70f, 0.74f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(brakeParts, 0.10f, 0.12f, 0.14f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(wheels, 0.86f, 0.90f, 0.82f, 1f, GLES20.GL_LINES, 2.2f)
             draw(details, 0.95f, 0.72f, 0.35f, 1f, GLES20.GL_LINES, 2f)
             draw(dimensions, 0.96f, 0.78f, 0.36f, 1f, GLES20.GL_LINES, 1.8f)
