@@ -265,6 +265,9 @@ private fun DesignerHome() {
                                     "Side" -> {
                                         Text("Wheelbase  ${wheelbase.toInt()} mm", color = Color.White, fontSize = 11.sp)
                                         Text("Top tube  ${topTube.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Chainstay  ${chainstay.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Head tube  ${headTube.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("BB drop  ${bbDrop.toInt()} mm", color = Color.White, fontSize = 11.sp)
                                         Text("Wheel Ø  ${wheelDiameter.toInt()} mm", color = Color.White, fontSize = 11.sp)
                                         Text("Tire width  ${tireWidth.toInt()} mm", color = Color.White, fontSize = 11.sp)
                                     }
