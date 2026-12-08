@@ -121,6 +121,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     }
     private var program = 0
     private var positionHandle = 0
+    private var normalHandle = 0
     private var mvpHandle = 0
     private var colorHandle = 0
     private val projection = FloatArray(16)
@@ -151,13 +152,14 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val vertex = """
             uniform mat4 uMvp;
             attribute vec3 aPosition;
+            attribute vec3 aNormal;
             varying float vLight;
             void main() {
-                vec3 pseudoNormal = normalize(vec3(aPosition.x * 0.18, aPosition.y * 0.24, 1.0));
+                vec3 n = normalize(aNormal);
                 vec3 lightDirection = normalize(vec3(-0.45, 0.72, 0.85));
-                float diffuse = max(dot(pseudoNormal, lightDirection), 0.0);
-                float upperFill = 0.08 * max(aPosition.y, 0.0);
-                vLight = clamp(0.62 + 0.34 * diffuse + upperFill, 0.58, 1.12);
+                float diffuse = abs(dot(n, lightDirection));
+                float rim = pow(1.0 - abs(n.z), 2.0) * 0.10;
+                vLight = clamp(0.48 + 0.58 * diffuse + rim, 0.48, 1.12);
                 gl_Position = uMvp * vec4(aPosition, 1.0);
             }
         """.trimIndent()
@@ -177,6 +179,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         GLES20.glAttachShader(program, fs)
         GLES20.glLinkProgram(program)
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
+        normalHandle = GLES20.glGetAttribLocation(program, "aNormal")
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
     }
@@ -561,9 +564,43 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         buffer.position(0)
         GLES20.glEnableVertexAttribArray(positionHandle)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, buffer)
+
+        if (mode == GLES20.GL_TRIANGLES) {
+            // Flat per-face normals make the actual solid mesh respond to directional light.
+            val normals = java.nio.ByteBuffer.allocateDirect(data.size * 4)
+                .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+            var i = 0
+            while (i + 8 < data.size) {
+                val abx = data[i + 3] - data[i]
+                val aby = data[i + 4] - data[i + 1]
+                val abz = data[i + 5] - data[i + 2]
+                val acx = data[i + 6] - data[i]
+                val acy = data[i + 7] - data[i + 1]
+                val acz = data[i + 8] - data[i + 2]
+                val nx = aby * acz - abz * acy
+                val ny = abz * acx - abx * acz
+                val nz = abx * acy - aby * acx
+                val length = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(0.000001f)
+                val x = nx / length
+                val y = ny / length
+                val z = nz / length
+                repeat(3) {
+                    normals.put(x); normals.put(y); normals.put(z)
+                }
+                i += 9
+            }
+            normals.position(0)
+            GLES20.glEnableVertexAttribArray(normalHandle)
+            GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 0, normals)
+        } else {
+            GLES20.glDisableVertexAttribArray(normalHandle)
+            GLES20.glVertexAttrib3f(normalHandle, 0f, 0f, 1f)
+        }
+
         GLES20.glUniform4f(colorHandle, r, g, b, a)
         GLES20.glLineWidth(lineWidth)
         GLES20.glDrawArrays(mode, 0, data.size / 3)
         GLES20.glDisableVertexAttribArray(positionHandle)
+        GLES20.glDisableVertexAttribArray(normalHandle)
     }
 }
