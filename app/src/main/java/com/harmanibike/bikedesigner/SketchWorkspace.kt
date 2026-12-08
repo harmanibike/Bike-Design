@@ -12,6 +12,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +39,7 @@ fun SketchWorkspace(
     var redoStack by remember { mutableStateOf(emptyList<List<SketchEntity>>()) }
     var gridStepMm by remember { mutableIntStateOf(25) }
     var dimensionResult by remember { mutableStateOf<String?>(null) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
 
     fun applyChange(next: List<SketchEntity>) {
         if (next == entities) return
@@ -134,8 +137,9 @@ fun SketchWorkspace(
         )
         Canvas(
             Modifier.fillMaxWidth().weight(1f)
+                .onSizeChanged { canvasSize = it }
                 .background(Color(0xFFF8FAFC), RoundedCornerShape(6.dp))
-                .pointerInput(tool, entities, selectedIndex, moveAnchor) {
+                .pointerInput(tool, entities, selectedIndex, moveAnchor, gridStepMm) {
                     detectTapGestures { tap ->
                         val raw = Offset((tap.x / size.width).coerceIn(0f, 1f), (tap.y / size.height).coerceIn(0f, 1f))
                         val endpoints = entities.flatMap { listOf(Offset(it.x1, it.y1), Offset(it.x2, it.y2)) }
@@ -226,13 +230,14 @@ fun SketchWorkspace(
             }
         }
         val selectedEntity = entities.getOrNull(selectedIndex)
-        val selectedMeasure = selectedEntity?.let { entity ->
-            val normalizedLength = hypot(entity.x2 - entity.x1, entity.y2 - entity.y1)
-            val canvasWidthMm = 24f * gridStepMm
+        val selectedMeasure = selectedEntity?.takeIf { canvasSize.width > 0 && canvasSize.height > 0 }?.let { entity ->
+            val dxPx = (entity.x2 - entity.x1) * canvasSize.width
+            val dyPx = (entity.y2 - entity.y1) * canvasSize.height
+            val measuredMm = hypot(dxPx, dyPx) / (canvasSize.width / 24f) * gridStepMm
             if (entity.type == "Circle") {
-                "Ø " + (normalizedLength * canvasWidthMm * 2f).toInt() + " mm"
+                "Ø " + String.format(java.util.Locale.US, "%.1f", measuredMm * 2f) + " mm"
             } else {
-                "Panjang " + (normalizedLength * canvasWidthMm).toInt() + " mm"
+                "Panjang " + String.format(java.util.Locale.US, "%.1f", measuredMm) + " mm"
             }
         }
         Text(
