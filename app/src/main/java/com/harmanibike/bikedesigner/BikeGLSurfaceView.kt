@@ -28,6 +28,8 @@ class BikeGLSurfaceView(context: Context) : GLSurfaceView(context) {
         bikeRenderer.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, material)
     }
 
+    fun setViewMode(mode: String) { bikeRenderer.setViewMode(mode) }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -71,6 +73,9 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     @Volatile private var headAngleDeg = 73f
     @Volatile private var tubeDiameterMm = 32f
     @Volatile private var materialName = "Aluminum"
+    @Volatile private var viewMode = "3D"
+
+    fun setViewMode(mode: String) { viewMode = mode }
 
     fun setDimensions(
         topTube: Float, seatTube: Float, wheelbase: Float,
@@ -136,10 +141,16 @@ private class BikeRenderer : GLSurfaceView.Renderer {
 
     override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        Matrix.setLookAtM(view, 0, 0f, 0f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
+        when (viewMode) {
+            "Front" -> Matrix.setLookAtM(view, 0, cameraDistance, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
+            "Top" -> Matrix.setLookAtM(view, 0, 0f, cameraDistance, 0f, 0f, 0f, 0f, 0f, -1f)
+            else -> Matrix.setLookAtM(view, 0, 0f, 0f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
+        }
         Matrix.setIdentityM(model, 0)
-        Matrix.rotateM(model, 0, pitch, 1f, 0f, 0f)
-        Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        if (viewMode == "3D") {
+            Matrix.rotateM(model, 0, pitch, 1f, 0f, 0f)
+            Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        }
         Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
         Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
         GLES20.glUseProgram(program)
@@ -208,10 +219,16 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             "Titanium" -> floatArrayOf(0.72f, 0.75f, 0.68f)
             else -> floatArrayOf(0.18f, 0.53f, 0.36f)
         }
-        draw(solidFrame, materialColor[0], materialColor[1], materialColor[2], 1f, GLES20.GL_TRIANGLES, 1f)
-        draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 2f)
-        draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
-        draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
+        if (viewMode == "3D") {
+            draw(solidFrame, materialColor[0], materialColor[1], materialColor[2], 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 2f)
+            draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
+            draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
+        } else {
+            draw(frame, 0.32f, 0.92f, 0.62f, 1f, GLES20.GL_LINES, 2.6f)
+            draw(wheels, 0.86f, 0.90f, 0.82f, 1f, GLES20.GL_LINES, 2.2f)
+            draw(details, 0.95f, 0.72f, 0.35f, 1f, GLES20.GL_LINES, 2f)
+        }
     }
 
     private fun shader(type: Int, source: String): Int {
