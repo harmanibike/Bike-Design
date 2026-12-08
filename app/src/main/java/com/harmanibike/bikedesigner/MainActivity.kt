@@ -45,6 +45,8 @@ private fun DesignerHome() {
     var seatAngle by remember { mutableFloatStateOf(73f) }
     var headAngle by remember { mutableFloatStateOf(73f) }
     var tubeDiameter by remember { mutableFloatStateOf(32f) }
+    var wheelDiameter by remember { mutableFloatStateOf(700f) }
+    var tireWidth by remember { mutableFloatStateOf(35f) }
     var frameMaterial by remember { mutableStateOf("Aluminum") }
     var materialMenu by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -59,6 +61,10 @@ private fun DesignerHome() {
             seatAngle = preferences.getFloat("seat_angle", seatAngle)
             headAngle = preferences.getFloat("head_angle", headAngle)
             tubeDiameter = preferences.getFloat("tube_diameter", tubeDiameter)
+                                wheelDiameter = preferences.getFloat("wheel_diameter", wheelDiameter)
+                                tireWidth = preferences.getFloat("tire_width", tireWidth)
+            wheelDiameter = preferences.getFloat("wheel_diameter", wheelDiameter)
+            tireWidth = preferences.getFloat("tire_width", tireWidth)
             frameMaterial = preferences.getString("frame_material", frameMaterial) ?: frameMaterial
         }
     }
@@ -81,6 +87,8 @@ private fun DesignerHome() {
                         .putFloat("seat_angle", seatAngle)
                         .putFloat("head_angle", headAngle)
                         .putFloat("tube_diameter", tubeDiameter)
+                        .putFloat("wheel_diameter", wheelDiameter)
+                        .putFloat("tire_width", tireWidth)
                         .putString("frame_material", frameMaterial)
                         .apply()
                     Toast.makeText(context, "Project saved offline", Toast.LENGTH_SHORT).show()
@@ -115,6 +123,8 @@ private fun DesignerHome() {
                                 seatAngle = 73f
                                 headAngle = 73f
                                 tubeDiameter = 32f
+                                wheelDiameter = 700f
+                                tireWidth = 35f
                                 frameMaterial = "Aluminum"
                                 menuExpanded = false
                             }
@@ -145,7 +155,7 @@ private fun DesignerHome() {
                         AndroidView(
                             factory = { context -> BikeGLSurfaceView(context) },
                             update = { view ->
-                                view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial)
+                                view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial, wheelDiameter, tireWidth)
                                 view.setViewMode(blueprintMode)
                             },
                             modifier = Modifier.fillMaxSize()
@@ -213,6 +223,8 @@ private fun DesignerHome() {
             CompactDimensionSlider("Seat angle", seatAngle, 68f..78f, "°") { seatAngle = it }
             CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
             CompactDimensionSlider("Tube Ø", tubeDiameter, 25f..45f, " mm") { tubeDiameter = it }
+            CompactDimensionSlider("Wheel Ø", wheelDiameter, 600f..740f, " mm") { wheelDiameter = it }
+            CompactDimensionSlider("Tire width", tireWidth, 20f..65f, " mm") { tireWidth = it }
             Box {
                 OutlinedButton(onClick = { materialMenu = true }) {
                     Text("Frame material: $frameMaterial", color = Accent, fontSize = 11.sp)
