@@ -56,8 +56,52 @@ private fun DesignerHome() {
     var frameMaterial by remember { mutableStateOf("Aluminum") }
     var materialMenu by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showProjectManager by remember { mutableStateOf(false) }
+    var currentProjectId by remember { mutableStateOf("") }
+    var projectIds by remember { mutableStateOf(emptyList<String>()) }
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("bike_designer_projects", android.content.Context.MODE_PRIVATE) }
+
+    fun projectSnapshot() = org.json.JSONObject().apply {
+        put("name", projectName); put("topTube", topTube); put("seatTube", seatTube)
+        put("wheelbase", wheelbase); put("seatAngle", seatAngle); put("headAngle", headAngle)
+        put("tubeDiameter", tubeDiameter); put("wheelDiameter", wheelDiameter); put("tireWidth", tireWidth)
+        put("forkRake", forkRake); put("handlebarWidth", handlebarWidth); put("stemLength", stemLength)
+        put("crankLength", crankLength); put("chainringTeeth", chainringTeeth)
+        put("brakeRotor", brakeRotor); put("frameMaterial", frameMaterial)
+    }
+    fun refreshProjects() {
+        projectIds = preferences.getStringSet("project_ids", emptySet())?.toList()?.sorted() ?: emptyList()
+    }
+    fun saveProject(id: String) {
+        preferences.edit().putString("project_$id", projectSnapshot().toString())
+            .putStringSet("project_ids", (preferences.getStringSet("project_ids", emptySet()) ?: emptySet()) + id)
+            .putBoolean("has_project", true).putString("project_name", projectName).apply()
+        currentProjectId = id
+        refreshProjects()
+        Toast.makeText(context, "Project saved offline", Toast.LENGTH_SHORT).show()
+    }
+    fun loadProject(id: String) {
+        val p = org.json.JSONObject(preferences.getString("project_$id", "{}") ?: "{}")
+        projectName = p.optString("name", "Untitled bicycle")
+        topTube = p.optDouble("topTube", 560.0).toFloat()
+        seatTube = p.optDouble("seatTube", 480.0).toFloat()
+        wheelbase = p.optDouble("wheelbase", 1050.0).toFloat()
+        seatAngle = p.optDouble("seatAngle", 73.0).toFloat()
+        headAngle = p.optDouble("headAngle", 73.0).toFloat()
+        tubeDiameter = p.optDouble("tubeDiameter", 32.0).toFloat()
+        wheelDiameter = p.optDouble("wheelDiameter", 700.0).toFloat()
+        tireWidth = p.optDouble("tireWidth", 35.0).toFloat()
+        forkRake = p.optDouble("forkRake", 45.0).toFloat()
+        handlebarWidth = p.optDouble("handlebarWidth", 720.0).toFloat()
+        stemLength = p.optDouble("stemLength", 90.0).toFloat()
+        crankLength = p.optDouble("crankLength", 170.0).toFloat()
+        chainringTeeth = p.optDouble("chainringTeeth", 42.0).toFloat()
+        brakeRotor = p.optDouble("brakeRotor", 160.0).toFloat()
+        frameMaterial = p.optString("frameMaterial", "Aluminum")
+        currentProjectId = id
+        Toast.makeText(context, "Project opened", Toast.LENGTH_SHORT).show()
+    }
     LaunchedEffect(preferences) {
         if (preferences.getBoolean("has_project", false)) {
             projectName = preferences.getString("project_name", projectName) ?: projectName
@@ -88,77 +132,25 @@ private fun DesignerHome() {
                     Text("3D Bicycle CAD Studio", color = Muted, fontSize = 12.sp)
                 }
                 IconButton(onClick = {
-                    preferences.edit()
-                        .putBoolean("has_project", true)
-                        .putString("project_name", projectName)
-                        .putFloat("top_tube", topTube)
-                        .putFloat("seat_tube", seatTube)
-                        .putFloat("wheelbase", wheelbase)
-                        .putFloat("seat_angle", seatAngle)
-                        .putFloat("head_angle", headAngle)
-                        .putFloat("tube_diameter", tubeDiameter)
-                        .putFloat("wheel_diameter", wheelDiameter)
-                        .putFloat("tire_width", tireWidth)
-                        .putFloat("fork_rake", forkRake)
-                        .putFloat("handlebar_width", handlebarWidth)
-                        .putFloat("stem_length", stemLength)
-                        .putFloat("crank_length", crankLength)
-                        .putFloat("chainring_teeth", chainringTeeth)
-                        .putFloat("brake_rotor", brakeRotor)
-                        .putString("frame_material", frameMaterial)
-                        .apply()
-                    Toast.makeText(context, "Project saved offline", Toast.LENGTH_SHORT).show()
+                    saveProject(if (currentProjectId.isBlank()) java.util.UUID.randomUUID().toString() else currentProjectId)
                 }) { Icon(Icons.Default.Save, "Save project", tint = Color.White) }
                 Box {
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(Icons.Default.MoreVert, "Project menu", tint = Color.White)
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text("Open saved project") },
-                            onClick = {
-                                projectName = preferences.getString("project_name", projectName) ?: projectName
-                                topTube = preferences.getFloat("top_tube", topTube)
-                                seatTube = preferences.getFloat("seat_tube", seatTube)
-                                wheelbase = preferences.getFloat("wheelbase", wheelbase)
-                                seatAngle = preferences.getFloat("seat_angle", seatAngle)
-                                headAngle = preferences.getFloat("head_angle", headAngle)
-                                tubeDiameter = preferences.getFloat("tube_diameter", tubeDiameter)
-                                wheelDiameter = preferences.getFloat("wheel_diameter", wheelDiameter)
-                                tireWidth = preferences.getFloat("tire_width", tireWidth)
-                                forkRake = preferences.getFloat("fork_rake", forkRake)
-                                handlebarWidth = preferences.getFloat("handlebar_width", handlebarWidth)
-                                stemLength = preferences.getFloat("stem_length", stemLength)
-                                crankLength = preferences.getFloat("crank_length", crankLength)
-                                chainringTeeth = preferences.getFloat("chainring_teeth", chainringTeeth)
-                                brakeRotor = preferences.getFloat("brake_rotor", brakeRotor)
-                                frameMaterial = preferences.getString("frame_material", frameMaterial) ?: frameMaterial
-                                menuExpanded = false
-                                Toast.makeText(context, "Project loaded", Toast.LENGTH_SHORT).show()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("New blank project") },
-                            onClick = {
-                                projectName = "Untitled bicycle"
-                                topTube = 560f
-                                seatTube = 480f
-                                wheelbase = 1050f
-                                seatAngle = 73f
-                                headAngle = 73f
-                                tubeDiameter = 32f
-                                wheelDiameter = 700f
-                                tireWidth = 35f
-                                forkRake = 45f
-                                handlebarWidth = 720f
-                                stemLength = 90f
-                                crankLength = 170f
-                                chainringTeeth = 42f
-                                brakeRotor = 160f
-                                frameMaterial = "Aluminum"
-                                menuExpanded = false
-                            }
-                        )
+                        DropdownMenuItem(text = { Text("Project manager") }, onClick = {
+                            refreshProjects(); showProjectManager = true; menuExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("New blank project") }, onClick = {
+                            currentProjectId = ""; projectName = "Untitled bicycle"
+                            topTube = 560f; seatTube = 480f; wheelbase = 1050f
+                            seatAngle = 73f; headAngle = 73f; tubeDiameter = 32f
+                            wheelDiameter = 700f; tireWidth = 35f; forkRake = 45f
+                            handlebarWidth = 720f; stemLength = 90f; crankLength = 170f
+                            chainringTeeth = 42f; brakeRotor = 160f; frameMaterial = "Aluminum"
+                            menuExpanded = false
+                        })
                     }
                 }
             }
@@ -312,6 +304,52 @@ private fun DesignerHome() {
                         })
                     }
                 }
+            }
+
+            if (showProjectManager) {
+                AlertDialog(
+                    onDismissRequest = { showProjectManager = false },
+                    title = { Text("Project manager") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (projectIds.isEmpty()) Text("Belum ada proyek tersimpan. Simpan desain pertama dengan tombol Save.")
+                            projectIds.forEach { id ->
+                                val savedName = runCatching {
+                                    org.json.JSONObject(preferences.getString("project_$id", "{}") ?: "{}").optString("name", "Untitled bicycle")
+                                }.getOrDefault("Untitled bicycle")
+                                Surface(color = Panel, shape = RoundedCornerShape(8.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                                        Text(savedName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { loadProject(id); showProjectManager = false }) { Text("Open") }
+                                            TextButton(onClick = {
+                                                val newId = java.util.UUID.randomUUID().toString()
+                                                val copy = org.json.JSONObject(preferences.getString("project_$id", "{}") ?: "{}")
+                                                copy.put("name", copy.optString("name", "Bicycle") + " Copy")
+                                                preferences.edit().putString("project_$newId", copy.toString())
+                                                    .putStringSet("project_ids", (preferences.getStringSet("project_ids", emptySet()) ?: emptySet()) + newId).apply()
+                                                refreshProjects()
+                                            }) { Text("Duplicate") }
+                                            TextButton(onClick = {
+                                                val ids = (preferences.getStringSet("project_ids", emptySet()) ?: emptySet()) - id
+                                                preferences.edit().remove("project_$id").putStringSet("project_ids", ids).apply()
+                                                if (currentProjectId == id) currentProjectId = ""
+                                                refreshProjects()
+                                            }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            saveProject(if (currentProjectId.isBlank()) java.util.UUID.randomUUID().toString() else currentProjectId)
+                            showProjectManager = false
+                        }) { Text("Save current") }
+                    },
+                    dismissButton = { TextButton(onClick = { showProjectManager = false }) { Text("Close") } }
+                )
             }
             Spacer(Modifier.height(4.dp))
             Text("Offline-first • Metric units • Project v0.1.0", color = Muted, fontSize = 10.sp)
