@@ -37,7 +37,9 @@ fun SketchWorkspace(
     headAngleDeg: Float = 73f,
     wheelDiameterMm: Float = 700f,
     tubeDiameterMm: Float = 32f,
-    crankLengthMm: Float = 170f
+    crankLengthMm: Float = 170f,
+    forkRakeMm: Float = 45f,
+    chainringTeeth: Float = 42f
 ) {
     var tool by remember { mutableStateOf("Line") }
     var firstPoint by remember { mutableStateOf<Offset?>(null) }
@@ -313,15 +315,39 @@ fun SketchWorkspace(
                 drawLine(frameColor, headTop, headBottom, mainTubeWidth * 1.12f, cap = StrokeCap.Round)
                 drawLine(frameColor, bb, rear, stayWidth, cap = StrokeCap.Round)
                 drawLine(frameColor, seatTop, rear, stayWidth, cap = StrokeCap.Round)
-                drawLine(frameColor, headBottom, front, mainTubeWidth * 0.78f, cap = StrokeCap.Round)
+                // Fork blade uses a perpendicular rake offset while the wheel axle stays fixed.
+                val rakeOffsetX = forkRakeMm.coerceIn(20f, 80f) * kotlin.math.sin(headRad).toFloat()
+                val rakeOffsetY = forkRakeMm.coerceIn(20f, 80f) * kotlin.math.cos(headRad).toFloat()
+                val forkBend = mapPoint(frontX - rakeOffsetX, -rakeOffsetY)
+                drawLine(frameColor, headBottom, forkBend, mainTubeWidth * 0.78f, cap = StrokeCap.Round)
+                drawLine(frameColor, forkBend, front, mainTubeWidth * 0.68f, cap = StrokeCap.Round)
                 drawCircle(frameColor, wheelR * scale, rear, style = Stroke(width = 3f))
                 drawCircle(frameColor, wheelR * scale, front, style = Stroke(width = 3f))
                 drawCircle(Color(0xFF536779), 5f, rear)
                 drawCircle(Color(0xFF536779), 5f, front)
                 drawCircle(Color(0xFFE09B35), (tubeDiameterMm * 0.65f * scale).coerceIn(5f, 12f), bb,
                     style = Stroke(width = 3f))
-                val crankTip = mapPoint(bbX + crankLengthMm, bbY - 12f)
-                drawLine(Color(0xFFB66B31), bb, crankTip, 3f, cap = StrokeCap.Round)
+                // Drivetrain: chainring, rear sprocket, chain runs and angled crank.
+                val ringTeeth = chainringTeeth.coerceIn(24f, 60f)
+                val chainringRadius = 12.7f / (2f * kotlin.math.sin(Math.PI.toFloat() / ringTeeth))
+                val rearSprocketRadius = 34f
+                val ringCenter = mapPoint(bbX, bbY)
+                val rearCogCenter = mapPoint(0f, 0f)
+                drawCircle(Color(0xFFB66B31), chainringRadius * scale, ringCenter, style = Stroke(width = 3f))
+                drawCircle(Color(0xFF7A8791), chainringRadius * 0.58f * scale, ringCenter, style = Stroke(width = 1.5f))
+                drawCircle(Color(0xFF7A8791), rearSprocketRadius * scale, rearCogCenter, style = Stroke(width = 2f))
+                val chainTopStart = mapPoint(bbX, bbY + chainringRadius)
+                val chainTopEnd = mapPoint(0f, rearSprocketRadius)
+                val chainBottomStart = mapPoint(bbX, bbY - chainringRadius)
+                val chainBottomEnd = mapPoint(0f, -rearSprocketRadius)
+                drawLine(Color(0xFFB8A477), chainTopStart, chainTopEnd, 2f, cap = StrokeCap.Round)
+                drawLine(Color(0xFFB8A477), chainBottomStart, chainBottomEnd, 2f, cap = StrokeCap.Round)
+                val crankAngle = Math.toRadians(-48.0)
+                val crankTip = mapPoint(
+                    bbX + crankLengthMm * kotlin.math.cos(crankAngle).toFloat(),
+                    bbY + crankLengthMm * kotlin.math.sin(crankAngle).toFloat()
+                )
+                drawLine(Color(0xFFB66B31), bb, crankTip, 4f, cap = StrokeCap.Round)
                 drawCircle(Color(0xFFB66B31), 4f, crankTip)
             }
             firstPoint?.let {
