@@ -190,6 +190,35 @@ private fun DesignerHome() {
                             },
                             modifier = Modifier.fillMaxSize()
                         )
+                        if (blueprintMode != "3D") {
+                            Column(
+                                modifier = Modifier.align(Alignment.BottomStart)
+                                    .padding(10.dp)
+                                    .background(Color(0xCC111A22), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text("DIMENSION • mm / degree", color = Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                when (blueprintMode) {
+                                    "Side" -> {
+                                        Text("Wheelbase  ${wheelbase.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Top tube  ${topTube.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Wheel Ø  ${wheelDiameter.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Tire width  ${tireWidth.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                    }
+                                    "Front" -> {
+                                        Text("Wheel Ø  ${wheelDiameter.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Tire width  ${tireWidth.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Handlebar  ${handlebarWidth.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                    }
+                                    "Top" -> {
+                                        Text("Top tube  ${topTube.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Stem  ${stemLength.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                        Text("Handlebar  ${handlebarWidth.toInt()} mm", color = Color.White, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
                         Surface(
                             color = Color(0xAA111A22),
                             shape = RoundedCornerShape(bottomEnd = 9.dp),
