@@ -201,6 +201,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val solidFrame = ArrayList<Float>()
         val wheels = ArrayList<Float>()
         val tires = ArrayList<Float>()
+        val tireDetails = ArrayList<Float>()
         val rims = ArrayList<Float>()
         val details = ArrayList<Float>()
         val rotors = ArrayList<Float>()
@@ -321,6 +322,21 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         for (centerX in listOf(rear, front)) {
             // Rounded pneumatic tire: a 3D torus with an elliptical rubber cross-section.
             addTireMesh(tires, centerX, wheelY, radius - 0.035f, 0.047f, tireHalfWidth)
+            // Fine transverse tread grooves on the crown of the tire.
+            for (i in 0 until 72) {
+                val a = (i * 2.0 * Math.PI / 72.0).toFloat()
+                val treadRadius = radius - 0.035f + 0.047f * 0.985f
+                val gx = centerX + treadRadius * cos(a)
+                val gy = wheelY + treadRadius * sin(a)
+                val halfGroove = tireHalfWidth * 0.72f
+                segment(tireDetails, gx, gy, -halfGroove, gx, gy, halfGroove)
+            }
+            // Small valve stem on each rim.
+            val valveAngle = -0.72f
+            val valveRadius = radius - 0.092f
+            val vx = centerX + valveRadius * cos(valveAngle)
+            val vy = wheelY + valveRadius * sin(valveAngle)
+            segment(tireDetails, vx, vy, -tireHalfWidth * 0.7f, vx + 0.025f, vy + 0.035f, tireHalfWidth * 0.7f)
             // Rounded alloy rim profile nested inside the tire.
             addTireMesh(rims, centerX, wheelY, radius - 0.095f, 0.012f, tireHalfWidth * 0.62f)
             for (i in 0 until 48) {
@@ -365,6 +381,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         if (viewMode == "3D") {
             draw(solidFrame, materialColor[0], materialColor[1], materialColor[2], 1f, GLES20.GL_TRIANGLES, 1f)
             draw(tires, 0.055f, 0.065f, 0.075f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(tireDetails, 0.025f, 0.03f, 0.035f, 1f, GLES20.GL_LINES, 1f)
             draw(rims, 0.58f, 0.64f, 0.69f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(brakeParts, 0.10f, 0.12f, 0.14f, 1f, GLES20.GL_TRIANGLES, 1f)
@@ -374,6 +391,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         } else {
             draw(frame, 0.32f, 0.92f, 0.62f, 1f, GLES20.GL_LINES, 2.6f)
             draw(tires, 0.12f, 0.14f, 0.15f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(tireDetails, 0.08f, 0.09f, 0.10f, 1f, GLES20.GL_LINES, 1f)
             draw(rims, 0.65f, 0.70f, 0.74f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(brakeParts, 0.10f, 0.12f, 0.14f, 1f, GLES20.GL_TRIANGLES, 1f)
