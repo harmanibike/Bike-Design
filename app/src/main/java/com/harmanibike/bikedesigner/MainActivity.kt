@@ -36,6 +36,9 @@ class MainActivity : ComponentActivity() {
 private fun DesignerHome() {
     var activeTab by remember { mutableStateOf("Frame") }
     var projectName by remember { mutableStateOf("Untitled bicycle") }
+    var topTube by remember { mutableFloatStateOf(560f) }
+    var seatTube by remember { mutableFloatStateOf(480f) }
+    var wheelbase by remember { mutableFloatStateOf(1050f) }
     Surface(Modifier.fillMaxSize(), color = Ink) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -70,6 +73,7 @@ private fun DesignerHome() {
                     ) {
                         AndroidView(
                             factory = { context -> BikeGLSurfaceView(context) },
+                            update = { it.setDimensions(topTube, seatTube, wheelbase) },
                             modifier = Modifier.fillMaxSize()
                         )
                         Surface(
@@ -111,11 +115,14 @@ private fun DesignerHome() {
             Text("PARAMETERS  ·  $activeTab", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ParameterCard("Top tube", "560 mm", Modifier.weight(1f))
-                ParameterCard("Seat tube", "480 mm", Modifier.weight(1f))
-                ParameterCard("Wheelbase", "1,050 mm", Modifier.weight(1f))
+                ParameterCard("Top tube", topTube.toInt().toString() + " mm", Modifier.weight(1f))
+                ParameterCard("Seat tube", seatTube.toInt().toString() + " mm", Modifier.weight(1f))
+                ParameterCard("Wheelbase", wheelbase.toInt().toString() + " mm", Modifier.weight(1f))
             }
-            Spacer(Modifier.height(8.dp))
+            CompactDimensionSlider("Top tube", topTube, 480f..640f) { topTube = it }
+            CompactDimensionSlider("Seat tube", seatTube, 400f..560f) { seatTube = it }
+            CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
+            Spacer(Modifier.height(4.dp))
             Text("Offline-first • Metric units • Project v0.1.0", color = Muted, fontSize = 10.sp)
         }
     }
@@ -137,5 +144,21 @@ private fun ParameterCard(label: String, value: String, modifier: Modifier = Mod
             Text(label, color = Muted, fontSize = 10.sp)
             Text(value, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         }
+    }
+}
+
+@Composable
+private fun CompactDimensionSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(30.dp)) {
+        Text(label, color = Muted, fontSize = 10.sp, modifier = Modifier.width(76.dp))
+        Slider(value = value, onValueChange = onValueChange, valueRange = range,
+            modifier = Modifier.weight(1f).height(28.dp))
+        Text(value.toInt().toString() + " mm", color = Color.White, fontSize = 10.sp,
+            modifier = Modifier.width(58.dp))
     }
 }
