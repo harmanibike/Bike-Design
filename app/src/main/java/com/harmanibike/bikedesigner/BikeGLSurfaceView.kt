@@ -23,9 +23,9 @@ class BikeGLSurfaceView(context: Context) : GLSurfaceView(context) {
     fun setDimensions(
         topTube: Float, seatTube: Float, wheelbase: Float,
         seatAngle: Float = 73f, headAngle: Float = 73f,
-        tubeDiameter: Float = 32f, material: String = "Aluminum"
+        tubeDiameter: Float = 32f, material: String = "Aluminum", wheelDiameter: Float = 700f, tireWidth: Float = 35f
     ) {
-        bikeRenderer.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, material)
+        bikeRenderer.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, material, wheelDiameter, tireWidth)
     }
 
     fun setViewMode(mode: String) { bikeRenderer.setViewMode(mode) }
@@ -73,6 +73,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     @Volatile private var headAngleDeg = 73f
     @Volatile private var tubeDiameterMm = 32f
     @Volatile private var materialName = "Aluminum"
+    @Volatile private var wheelDiameterMm = 700f
+    @Volatile private var tireWidthMm = 35f
     @Volatile private var viewMode = "3D"
 
     fun setViewMode(mode: String) { viewMode = mode }
@@ -80,7 +82,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     fun setDimensions(
         topTube: Float, seatTube: Float, wheelbase: Float,
         seatAngle: Float = 73f, headAngle: Float = 73f,
-        tubeDiameter: Float = 32f, material: String = "Aluminum"
+        tubeDiameter: Float = 32f, material: String = "Aluminum", wheelDiameter: Float = 700f, tireWidth: Float = 35f
     ) {
         topTubeMm = topTube
         seatTubeMm = seatTube
@@ -89,6 +91,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         headAngleDeg = headAngle
         tubeDiameterMm = tubeDiameter
         materialName = material
+        wheelDiameterMm = wheelDiameter
+        tireWidthMm = tireWidth
     }
     private var program = 0
     private var positionHandle = 0
@@ -171,7 +175,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val rear = -halfWheelbase
         val front = halfWheelbase
         val wheelY = -0.28f
-        val radius = 0.57f
+        val radius = 0.57f * (wheelDiameterMm / 700f).coerceIn(0.86f, 1.08f)
         val bbX = -0.18f
         val bbY = -0.28f
         val seatLength = 0.95f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
@@ -217,6 +221,17 @@ private class BikeRenderer : GLSurfaceView.Renderer {
                     centerX + radius * cos(a), wheelY + radius * sin(a), 0f)
             }
             circle(details, centerX, wheelY, 0.07f)
+        }
+
+        // Tire width guide, offset from the wheel plane.
+        val tireHalfWidth = (tireWidthMm / 35f * 0.018f).coerceIn(0.010f, 0.038f)
+        for (centerX in listOf(rear, front)) {
+            for (i in 0 until 48) {
+                val a = (i * 2.0 * Math.PI / 48.0).toFloat()
+                val b = ((i + 1) * 2.0 * Math.PI / 48.0).toFloat()
+                segment(details, centerX + radius * cos(a), wheelY + radius * sin(a), -tireHalfWidth,
+                    centerX + radius * cos(b), wheelY + radius * sin(b), -tireHalfWidth)
+            }
         }
 
         // Dimension guides for the side-elevation technical view.
