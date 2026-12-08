@@ -205,6 +205,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val details = ArrayList<Float>()
         val rotors = ArrayList<Float>()
         val brakeParts = ArrayList<Float>()
+        val brakeLines = ArrayList<Float>()
         val dimensions = ArrayList<Float>()
         val wheelbaseSafe = wheelbaseMm.coerceAtLeast(500f)
         val mmToModel = 1.8f / wheelbaseSafe
@@ -279,9 +280,9 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             // Compact disc-brake caliper body and mounting bridge.
             val caliperX = centerX + rotorRadius * 0.72f
             val caliperY = wheelY + rotorRadius * 0.48f
-            frameSegment(brakeParts, brakeParts, caliperX, caliperY, 0.085f,
+            frameSegment(brakeLines, brakeParts, caliperX, caliperY, 0.085f,
                 caliperX + 0.085f, caliperY + 0.035f, 0.085f, 1.15f, 0.95f)
-            segment(brakeParts, caliperX + 0.025f, caliperY - 0.015f, 0.09f,
+            segment(brakeLines, caliperX + 0.025f, caliperY - 0.015f, 0.09f,
                 caliperX + 0.06f, caliperY - 0.075f, 0.09f)
             circle(details, centerX, wheelY, rotorInner)
             for (i in 0 until 6) {
@@ -344,6 +345,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             draw(rims, 0.58f, 0.64f, 0.69f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(brakeParts, 0.10f, 0.12f, 0.14f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(brakeLines, 0.10f, 0.12f, 0.14f, 1f, GLES20.GL_LINES, 2f)
             draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
             draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
         } else {
