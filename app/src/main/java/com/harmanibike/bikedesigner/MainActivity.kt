@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -65,21 +66,25 @@ private fun DesignerHome() {
                     Spacer(Modifier.height(8.dp))
                     Box(
                         Modifier.weight(1f).fillMaxWidth()
-                            .background(Color(0xFF111A22), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
+                            .background(Color(0xFF111A22), RoundedCornerShape(14.dp))
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.ViewInAr, null, tint = Accent, modifier = Modifier.size(54.dp))
-                            Spacer(Modifier.height(12.dp))
-                            Text("3D VIEWPORT", color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("Parametric frame workspace", color = Muted, fontSize = 11.sp)
-                            Spacer(Modifier.height(8.dp))
-                            Text("3D engine foundation in progress", color = Accent, fontSize = 10.sp)
+                        AndroidView(
+                            factory = { context -> BikeGLSurfaceView(context) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Surface(
+                            color = Color(0xAA111A22),
+                            shape = RoundedCornerShape(bottomEnd = 9.dp),
+                            modifier = Modifier.align(Alignment.TopStart)
+                        ) {
+                            Text("3D MODEL  ·  DRAG TO ORBIT  ·  PINCH TO ZOOM",
+                                color = Accent, fontSize = 9.sp,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp))
                         }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ToolButton("Orbit", Icons.Default.ThreeSixty) {}
+                        ToolButton("Orbit", Icons.Default.Refresh) {}
                         ToolButton("Pan", Icons.Default.OpenWith) {}
                         ToolButton("Zoom", Icons.Default.ZoomIn) {}
                     }
