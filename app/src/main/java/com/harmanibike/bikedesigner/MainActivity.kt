@@ -1,6 +1,8 @@
 package com.harmanibike.bikedesigner
 
 import android.os.Bundle
+import android.app.Activity
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -63,6 +65,7 @@ private fun DesignerHome() {
     var materialMenu by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
     var showProjectManager by remember { mutableStateOf(false) }
+    var isPreviewFullScreen by remember { mutableStateOf(false) }
     var currentProjectId by remember { mutableStateOf("") }
     var projectIds by remember { mutableStateOf(emptyList<String>()) }
     val context = LocalContext.current
@@ -170,7 +173,66 @@ private fun DesignerHome() {
             }
         }
     }
+    DisposableEffect(isPreviewFullScreen) {
+        val activity = context as? Activity
+        val decor = activity?.window?.decorView
+        if (isPreviewFullScreen) {
+            decor?.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            )
+        } else {
+            decor?.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        }
+        onDispose {
+            decor?.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
     Surface(Modifier.fillMaxSize(), color = Ink) {
+        if (isPreviewFullScreen) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF080D12))) {
+                AndroidView(
+                    factory = { ctx -> BikeGLSurfaceView(ctx) },
+                    update = { view ->
+                        view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle,
+                            tubeDiameter, frameMaterial, wheelDiameter, tireWidth, forkRake,
+                            handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor,
+                            chainstay, headTube, bbDrop)
+                        view.setViewMode("3D")
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+                Surface(
+                    onClick = { isPreviewFullScreen = false },
+                    color = Color(0xCC17212B),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.FullscreenExit, null, tint = Color.White)
+                        Spacer(Modifier.width(7.dp))
+                        Text("Keluar preview", color = Color.White, fontSize = 12.sp)
+                    }
+                }
+                Surface(
+                    color = Color(0xAA111A22),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)
+                ) {
+                    Text("PREVIEW 3D • DRAG UNTUK ORBIT • PINCH UNTUK ZOOM",
+                        color = Accent, fontSize = 10.sp,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
+                }
+            }
+        } else {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.DirectionsBike, null, tint = Accent, modifier = Modifier.size(30.dp))
@@ -282,6 +344,22 @@ private fun DesignerHome() {
                                         Text("Handlebar  ${handlebarWidth.toInt()} mm", color = Color.White, fontSize = 11.sp)
                                     }
                                 }
+                            }
+                        }
+                        Surface(
+                            onClick = { isPreviewFullScreen = true },
+                            color = Color(0xCC17212B),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Fullscreen, null, tint = Color.White,
+                                    modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("Preview", color = Color.White, fontSize = 10.sp)
                             }
                         }
                         Surface(
@@ -432,6 +510,7 @@ private fun DesignerHome() {
             }
             Spacer(Modifier.height(4.dp))
             Text("Offline-first • Metric units • Project v0.1.0", color = Muted, fontSize = 10.sp)
+        }
         }
     }
 }
