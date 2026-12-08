@@ -40,6 +40,9 @@ fun SketchWorkspace(
     var gridStepMm by remember { mutableIntStateOf(25) }
     var dimensionResult by remember { mutableStateOf<String?>(null) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var showDimensionEditor by remember { mutableStateOf(false) }
+    var dimensionInput by remember { mutableStateOf("") }
+    var dimensionError by remember { mutableStateOf<String?>(null) }
 
     fun applyChange(next: List<SketchEntity>) {
         if (next == entities) return
@@ -240,10 +243,79 @@ fun SketchWorkspace(
                 "Panjang " + String.format(java.util.Locale.US, "%.1f", measuredMm) + " mm"
             }
         }
-        Text(
-            dimensionResult ?: selectedMeasure?.let { "SELECTED • " + it + " • Grid " + gridStepMm + " mm" }
-                ?: ("SKETCH 2D • Grid " + gridStepMm + " mm/kotak • Snap endpoint aktif"),
-            color = Color(0xFF9AA8B5), fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text(
+                dimensionResult ?: selectedMeasure?.let { "SELECTED • " + it + " • Grid " + gridStepMm + " mm" }
+                    ?: ("SKETCH 2D • Grid " + gridStepMm + " mm/kotak • Snap endpoint aktif"),
+                color = Color(0xFF9AA8B5), fontSize = 9.sp
+            )
+            if (selectedEntity != null && selectedEntity.type == "Line" && canvasSize.width > 0) {
+                TextButton(
+                    onClick = {
+                        dimensionInput = selectedMeasure?.substringAfter("Panjang ")?.substringBefore(" mm") ?: ""
+                        dimensionError = null
+                        showDimensionEditor = true
+                    },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                ) { Text("Set length", color = Color(0xFF55C58A), fontSize = 10.sp) }
+            }
+        }
+        if (showDimensionEditor && selectedEntity != null) {
+            AlertDialog(
+                onDismissRequest = { showDimensionEditor = false },
+                title = { Text("Edit panjang garis") },
+                text = {
+                    Column {
+                        OutlinedTextField(
+                            value = dimensionInput,
+                            onValueChange = { value ->
+                                dimensionInput = value.filter { it.isDigit() || it == '.' || it == ',' }
+                                dimensionError = null
+                            },
+                            label = { Text("Panjang (mm)") },
+                            singleLine = true
+                        )
+                        dimensionError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                        Text("Arah garis dipertahankan. Grid: $gridStepMm mm/kotak.", fontSize = 11.sp, color = Color.Gray)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val targetMm = dimensionInput.replace(',', '.').toFloatOrNull()
+                        if (targetMm == null || targetMm <= 0f) {
+                            dimensionError = "Masukkan ukuran lebih besar dari 0."
+                        } else {
+                            val current = entities.getOrNull(selectedIndex)
+                            if (current != null && canvasSize.width > 0 && canvasSize.height > 0) {
+                                val dxPx = (current.x2 - current.x1) * canvasSize.width
+                                val dyPx = (current.y2 - current.y1) * canvasSize.height
+                                val currentPx = hypot(dxPx, dyPx)
+                                if (currentPx < 0.001f) {
+                                    dimensionError = "Garis terlalu pendek untuk menentukan arah."
+                                } else {
+                                    val targetPx = targetMm / gridStepMm * (canvasSize.width / 24f)
+                                    val ux = dxPx / currentPx
+                                    val uy = dyPx / currentPx
+                                    val nextEntity = current.copy(
+                                        x2 = current.x1 + (ux * targetPx / canvasSize.width),
+                                        y2 = current.y1 + (uy * targetPx / canvasSize.height)
+                                    )
+                                    val next = entities.toMutableList().also { it[selectedIndex] = nextEntity }
+                                    applyChange(next)
+                                    showDimensionEditor = false
+                                }
+                            }
+                        }
+                    }) { Text("Terapkan") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDimensionEditor = false }) { Text("Batal") }
+                }
+            )
+        }
     }
 }
