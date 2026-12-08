@@ -217,14 +217,36 @@ private fun DesignerHome() {
                 ParameterCard("Seat tube", seatTube.toInt().toString() + " mm", Modifier.weight(1f))
                 ParameterCard("Wheelbase", wheelbase.toInt().toString() + " mm", Modifier.weight(1f))
             }
-            CompactDimensionSlider("Top tube", topTube, 480f..640f) { topTube = it }
-            CompactDimensionSlider("Seat tube", seatTube, 400f..560f) { seatTube = it }
-            CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
-            CompactDimensionSlider("Seat angle", seatAngle, 68f..78f, "°") { seatAngle = it }
-            CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
-            CompactDimensionSlider("Tube Ø", tubeDiameter, 25f..45f, " mm") { tubeDiameter = it }
-            CompactDimensionSlider("Wheel Ø", wheelDiameter, 600f..740f, " mm") { wheelDiameter = it }
-            CompactDimensionSlider("Tire width", tireWidth, 20f..65f, " mm") { tireWidth = it }
+            when (activeTab) {
+                "Frame" -> {
+                    CompactDimensionSlider("Top tube", topTube, 480f..640f) { topTube = it }
+                    CompactDimensionSlider("Seat tube", seatTube, 400f..560f) { seatTube = it }
+                    CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
+                    CompactDimensionSlider("Seat angle", seatAngle, 68f..78f, "°") { seatAngle = it }
+                    CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
+                    CompactDimensionSlider("Tube Ø", tubeDiameter, 25f..45f) { tubeDiameter = it }
+                }
+                "Wheels" -> {
+                    CompactDimensionSlider("Wheel Ø", wheelDiameter, 600f..740f, " mm") { wheelDiameter = it }
+                    CompactDimensionSlider("Tire width", tireWidth, 20f..65f, " mm") { tireWidth = it }
+                }
+                "Fork" -> {
+                    CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
+                    CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
+                }
+                "Cockpit" -> {
+                    CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
+                    CompactDimensionSlider("Top tube", topTube, 480f..640f) { topTube = it }
+                }
+                "Drivetrain" -> {
+                    CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
+                    CompactDimensionSlider("Seat tube", seatTube, 400f..560f) { seatTube = it }
+                }
+                "Brakes" -> {
+                    CompactDimensionSlider("Wheel Ø", wheelDiameter, 600f..740f, " mm") { wheelDiameter = it }
+                    CompactDimensionSlider("Tire width", tireWidth, 20f..65f, " mm") { tireWidth = it }
+                }
+            }
             Box {
                 OutlinedButton(onClick = { materialMenu = true }) {
                     Text("Frame material: $frameMaterial", color = Accent, fontSize = 11.sp)
