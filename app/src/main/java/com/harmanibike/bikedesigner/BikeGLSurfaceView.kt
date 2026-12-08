@@ -20,8 +20,12 @@ class BikeGLSurfaceView(context: Context) : GLSurfaceView(context) {
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
-    fun setDimensions(topTube: Float, seatTube: Float, wheelbase: Float) {
-        bikeRenderer.setDimensions(topTube, seatTube, wheelbase)
+    fun setDimensions(
+        topTube: Float, seatTube: Float, wheelbase: Float,
+        seatAngle: Float = 73f, headAngle: Float = 73f,
+        tubeDiameter: Float = 32f, material: String = "Aluminum"
+    ) {
+        bikeRenderer.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, material)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
