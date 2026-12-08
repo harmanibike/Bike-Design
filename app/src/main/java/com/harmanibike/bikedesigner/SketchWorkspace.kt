@@ -35,7 +35,9 @@ fun SketchWorkspace(
     wheelbaseMm: Float = 1050f,
     seatAngleDeg: Float = 73f,
     headAngleDeg: Float = 73f,
-    wheelDiameterMm: Float = 700f
+    wheelDiameterMm: Float = 700f,
+    tubeDiameterMm: Float = 32f,
+    crankLengthMm: Float = 170f
 ) {
     var tool by remember { mutableStateOf("Line") }
     var firstPoint by remember { mutableStateOf<Offset?>(null) }
@@ -278,8 +280,10 @@ fun SketchWorkspace(
                 val bbX = frontX * 0.42f
                 val seatRad = Math.toRadians(seatAngleDeg.toDouble())
                 val headRad = Math.toRadians(headAngleDeg.toDouble())
+                // Bottom bracket sits 70 mm below the axle line.
+                val bbY = -70f
                 val seatTopX = bbX - seatTubeMm * kotlin.math.cos(seatRad).toFloat()
-                val seatTopY = seatTubeMm * kotlin.math.sin(seatRad).toFloat()
+                val seatTopY = bbY + seatTubeMm * kotlin.math.sin(seatRad).toFloat()
                 val headTopX = seatTopX + topTubeMm
                 val headTopY = seatTopY
                 val headLength = 160f
@@ -289,24 +293,36 @@ fun SketchWorkspace(
                 val minX = -wheelR - 35f
                 val maxX = frontX + wheelR + 35f
                 val minY = -wheelR - 35f
-                val maxY = maxOf(seatTopY, headTopY) + wheelR + 35f
+                val maxY = maxOf(seatTopY, headTopY) + 55f
                 val scale = minOf(size.width / (maxX - minX), size.height / (maxY - minY)) * 0.90f
                 val offsetX = (size.width - (maxX - minX) * scale) / 2f
                 val offsetY = (size.height - (maxY - minY) * scale) / 2f
                 fun mapPoint(x: Float, y: Float) = Offset(offsetX + (x - minX) * scale, offsetY + (maxY - y) * scale)
                 val rear = mapPoint(0f, 0f)
                 val front = mapPoint(frontX, 0f)
-                val bb = mapPoint(bbX, 0f)
+                val bb = mapPoint(bbX, bbY)
                 val seatTop = mapPoint(seatTopX, seatTopY)
                 val headTop = mapPoint(headTopX, headTopY)
                 val headBottom = mapPoint(headBottomX, headBottomY)
                 val frameColor = Color(0xFF087FBD)
-                listOf(seatTop to bb, seatTop to headTop, headTop to headBottom,
-                    headBottom to bb, bb to rear, seatTop to rear, headBottom to front)
-                    .forEach { (a, b) -> drawLine(frameColor, a, b, 5f, cap = StrokeCap.Round) }
+                val mainTubeWidth = (tubeDiameterMm.coerceIn(18f, 55f) * scale * 0.72f).coerceIn(4f, 15f)
+                val stayWidth = (mainTubeWidth * 0.48f).coerceAtLeast(2.5f)
+                drawLine(frameColor, seatTop, bb, mainTubeWidth, cap = StrokeCap.Round)
+                drawLine(frameColor, seatTop, headTop, mainTubeWidth, cap = StrokeCap.Round)
+                drawLine(frameColor, headBottom, bb, mainTubeWidth, cap = StrokeCap.Round)
+                drawLine(frameColor, headTop, headBottom, mainTubeWidth * 1.12f, cap = StrokeCap.Round)
+                drawLine(frameColor, bb, rear, stayWidth, cap = StrokeCap.Round)
+                drawLine(frameColor, seatTop, rear, stayWidth, cap = StrokeCap.Round)
+                drawLine(frameColor, headBottom, front, mainTubeWidth * 0.78f, cap = StrokeCap.Round)
                 drawCircle(frameColor, wheelR * scale, rear, style = Stroke(width = 3f))
                 drawCircle(frameColor, wheelR * scale, front, style = Stroke(width = 3f))
-                drawCircle(Color(0xFFE09B35), 5f, bb)
+                drawCircle(Color(0xFF536779), 5f, rear)
+                drawCircle(Color(0xFF536779), 5f, front)
+                drawCircle(Color(0xFFE09B35), (tubeDiameterMm * 0.65f * scale).coerceIn(5f, 12f), bb,
+                    style = Stroke(width = 3f))
+                val crankTip = mapPoint(bbX + crankLengthMm, bbY - 12f)
+                drawLine(Color(0xFFB66B31), bb, crankTip, 3f, cap = StrokeCap.Round)
+                drawCircle(Color(0xFFB66B31), 4f, crankTip)
             }
             firstPoint?.let {
                 drawCircle(Color(0xFFE09B35), 7f, Offset(it.x * size.width, it.y * size.height))
