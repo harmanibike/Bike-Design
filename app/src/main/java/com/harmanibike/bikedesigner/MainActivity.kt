@@ -47,6 +47,12 @@ private fun DesignerHome() {
     var tubeDiameter by remember { mutableFloatStateOf(32f) }
     var wheelDiameter by remember { mutableFloatStateOf(700f) }
     var tireWidth by remember { mutableFloatStateOf(35f) }
+    var forkRake by remember { mutableFloatStateOf(45f) }
+    var handlebarWidth by remember { mutableFloatStateOf(720f) }
+    var stemLength by remember { mutableFloatStateOf(90f) }
+    var crankLength by remember { mutableFloatStateOf(170f) }
+    var chainringTeeth by remember { mutableFloatStateOf(42f) }
+    var brakeRotor by remember { mutableFloatStateOf(160f) }
     var frameMaterial by remember { mutableStateOf("Aluminum") }
     var materialMenu by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -65,6 +71,12 @@ private fun DesignerHome() {
                                 tireWidth = preferences.getFloat("tire_width", tireWidth)
             wheelDiameter = preferences.getFloat("wheel_diameter", wheelDiameter)
             tireWidth = preferences.getFloat("tire_width", tireWidth)
+            forkRake = preferences.getFloat("fork_rake", forkRake)
+            handlebarWidth = preferences.getFloat("handlebar_width", handlebarWidth)
+            stemLength = preferences.getFloat("stem_length", stemLength)
+            crankLength = preferences.getFloat("crank_length", crankLength)
+            chainringTeeth = preferences.getFloat("chainring_teeth", chainringTeeth)
+            brakeRotor = preferences.getFloat("brake_rotor", brakeRotor)
             frameMaterial = preferences.getString("frame_material", frameMaterial) ?: frameMaterial
         }
     }
@@ -89,6 +101,12 @@ private fun DesignerHome() {
                         .putFloat("tube_diameter", tubeDiameter)
                         .putFloat("wheel_diameter", wheelDiameter)
                         .putFloat("tire_width", tireWidth)
+                        .putFloat("fork_rake", forkRake)
+                        .putFloat("handlebar_width", handlebarWidth)
+                        .putFloat("stem_length", stemLength)
+                        .putFloat("crank_length", crankLength)
+                        .putFloat("chainring_teeth", chainringTeeth)
+                        .putFloat("brake_rotor", brakeRotor)
                         .putString("frame_material", frameMaterial)
                         .apply()
                     Toast.makeText(context, "Project saved offline", Toast.LENGTH_SHORT).show()
@@ -108,6 +126,12 @@ private fun DesignerHome() {
                                 seatAngle = preferences.getFloat("seat_angle", seatAngle)
                                 headAngle = preferences.getFloat("head_angle", headAngle)
                                 tubeDiameter = preferences.getFloat("tube_diameter", tubeDiameter)
+                                forkRake = preferences.getFloat("fork_rake", forkRake)
+                                handlebarWidth = preferences.getFloat("handlebar_width", handlebarWidth)
+                                stemLength = preferences.getFloat("stem_length", stemLength)
+                                crankLength = preferences.getFloat("crank_length", crankLength)
+                                chainringTeeth = preferences.getFloat("chainring_teeth", chainringTeeth)
+                                brakeRotor = preferences.getFloat("brake_rotor", brakeRotor)
                                 frameMaterial = preferences.getString("frame_material", frameMaterial) ?: frameMaterial
                                 menuExpanded = false
                                 Toast.makeText(context, "Project loaded", Toast.LENGTH_SHORT).show()
@@ -125,6 +149,12 @@ private fun DesignerHome() {
                                 tubeDiameter = 32f
                                 wheelDiameter = 700f
                                 tireWidth = 35f
+                                forkRake = 45f
+                                handlebarWidth = 720f
+                                stemLength = 90f
+                                crankLength = 170f
+                                chainringTeeth = 42f
+                                brakeRotor = 160f
                                 frameMaterial = "Aluminum"
                                 menuExpanded = false
                             }
@@ -155,7 +185,7 @@ private fun DesignerHome() {
                         AndroidView(
                             factory = { context -> BikeGLSurfaceView(context) },
                             update = { view ->
-                                view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial, wheelDiameter, tireWidth)
+                                view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial, wheelDiameter, tireWidth, forkRake, handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor)
                                 view.setViewMode(blueprintMode)
                             },
                             modifier = Modifier.fillMaxSize()
@@ -230,22 +260,16 @@ private fun DesignerHome() {
                     CompactDimensionSlider("Wheel Ø", wheelDiameter, 600f..740f, " mm") { wheelDiameter = it }
                     CompactDimensionSlider("Tire width", tireWidth, 20f..65f, " mm") { tireWidth = it }
                 }
-                "Fork" -> {
-                    CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
-                    CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
-                }
+                "Fork" -> CompactDimensionSlider("Fork rake", forkRake, 35f..65f) { forkRake = it }
                 "Cockpit" -> {
-                    CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
-                    CompactDimensionSlider("Top tube", topTube, 480f..640f) { topTube = it }
+                    CompactDimensionSlider("Handlebar width", handlebarWidth, 600f..820f) { handlebarWidth = it }
+                    CompactDimensionSlider("Stem length", stemLength, 40f..140f) { stemLength = it }
                 }
                 "Drivetrain" -> {
-                    CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
-                    CompactDimensionSlider("Seat tube", seatTube, 400f..560f) { seatTube = it }
+                    CompactDimensionSlider("Crank length", crankLength, 150f..180f) { crankLength = it }
+                    CompactDimensionSlider("Chainring teeth", chainringTeeth, 30f..54f, "T") { chainringTeeth = it }
                 }
-                "Brakes" -> {
-                    CompactDimensionSlider("Wheel Ø", wheelDiameter, 600f..740f, " mm") { wheelDiameter = it }
-                    CompactDimensionSlider("Tire width", tireWidth, 20f..65f, " mm") { tireWidth = it }
-                }
+                "Brakes" -> CompactDimensionSlider("Rotor diameter", brakeRotor, 140f..203f) { brakeRotor = it }
             }
             Box {
                 OutlinedButton(onClick = { materialMenu = true }) {
