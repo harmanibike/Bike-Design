@@ -29,7 +29,13 @@ data class SketchEntity(
 fun SketchWorkspace(
     entities: List<SketchEntity>,
     onEntitiesChange: (List<SketchEntity>) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    topTubeMm: Float = 560f,
+    seatTubeMm: Float = 480f,
+    wheelbaseMm: Float = 1050f,
+    seatAngleDeg: Float = 73f,
+    headAngleDeg: Float = 73f,
+    wheelDiameterMm: Float = 700f
 ) {
     var tool by remember { mutableStateOf("Line") }
     var firstPoint by remember { mutableStateOf<Offset?>(null) }
@@ -43,6 +49,7 @@ fun SketchWorkspace(
     var showDimensionEditor by remember { mutableStateOf(false) }
     var dimensionInput by remember { mutableStateOf("") }
     var dimensionError by remember { mutableStateOf<String?>(null) }
+    var showParametricFrame by remember { mutableStateOf(true) }
 
     fun applyChange(next: List<SketchEntity>) {
         if (next == entities) return
@@ -140,6 +147,11 @@ fun SketchWorkspace(
                 },
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
             ) { Text("Insert bicycle", color = Color(0xFF55C58A), fontSize = 10.sp) }
+            TextButton(onClick = { showParametricFrame = !showParametricFrame },
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                Text(if (showParametricFrame) "Frame: ON" else "Frame: OFF",
+                    color = Color(0xFF55C58A), fontSize = 10.sp)
+            }
             TextButton(onClick = {
                 if (entities.isNotEmpty()) applyChange(emptyList())
                 firstPoint = null
@@ -260,6 +272,41 @@ fun SketchWorkspace(
                         style = Stroke(width = if (index == selectedIndex) 6f else 4f))
                     drawCircle(color, 4f, a)
                 }
+            }
+            if (showParametricFrame) {
+                val frontX = wheelbaseMm.coerceAtLeast(500f)
+                val bbX = frontX * 0.42f
+                val seatRad = Math.toRadians(seatAngleDeg.toDouble())
+                val headRad = Math.toRadians(headAngleDeg.toDouble())
+                val seatTopX = bbX - seatTubeMm * kotlin.math.cos(seatRad).toFloat()
+                val seatTopY = seatTubeMm * kotlin.math.sin(seatRad).toFloat()
+                val headTopX = seatTopX + topTubeMm
+                val headTopY = seatTopY
+                val headLength = 160f
+                val headBottomX = headTopX + headLength * kotlin.math.cos(headRad).toFloat()
+                val headBottomY = headTopY - headLength * kotlin.math.sin(headRad).toFloat()
+                val wheelR = wheelDiameterMm.coerceAtLeast(300f) / 2f
+                val minX = -wheelR - 35f
+                val maxX = frontX + wheelR + 35f
+                val minY = -wheelR - 35f
+                val maxY = maxOf(seatTopY, headTopY) + wheelR + 35f
+                val scale = minOf(size.width / (maxX - minX), size.height / (maxY - minY)) * 0.90f
+                val offsetX = (size.width - (maxX - minX) * scale) / 2f
+                val offsetY = (size.height - (maxY - minY) * scale) / 2f
+                fun mapPoint(x: Float, y: Float) = Offset(offsetX + (x - minX) * scale, offsetY + (maxY - y) * scale)
+                val rear = mapPoint(0f, 0f)
+                val front = mapPoint(frontX, 0f)
+                val bb = mapPoint(bbX, 0f)
+                val seatTop = mapPoint(seatTopX, seatTopY)
+                val headTop = mapPoint(headTopX, headTopY)
+                val headBottom = mapPoint(headBottomX, headBottomY)
+                val frameColor = Color(0xFF087FBD)
+                listOf(seatTop to bb, seatTop to headTop, headTop to headBottom,
+                    headBottom to bb, bb to rear, seatTop to rear, headBottom to front)
+                    .forEach { (a, b) -> drawLine(frameColor, a, b, 5f, cap = StrokeCap.Round) }
+                drawCircle(frameColor, wheelR * scale, rear, style = Stroke(width = 3f))
+                drawCircle(frameColor, wheelR * scale, front, style = Stroke(width = 3f))
+                drawCircle(Color(0xFFE09B35), 5f, bb)
             }
             firstPoint?.let {
                 drawCircle(Color(0xFFE09B35), 7f, Offset(it.x * size.width, it.y * size.height))
