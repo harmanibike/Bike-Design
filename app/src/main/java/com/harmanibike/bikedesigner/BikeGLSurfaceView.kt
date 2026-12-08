@@ -63,11 +63,23 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     @Volatile private var topTubeMm = 560f
     @Volatile private var seatTubeMm = 480f
     @Volatile private var wheelbaseMm = 1050f
+    @Volatile private var seatAngleDeg = 73f
+    @Volatile private var headAngleDeg = 73f
+    @Volatile private var tubeDiameterMm = 32f
+    @Volatile private var materialName = "Aluminum"
 
-    fun setDimensions(topTube: Float, seatTube: Float, wheelbase: Float) {
+    fun setDimensions(
+        topTube: Float, seatTube: Float, wheelbase: Float,
+        seatAngle: Float = 73f, headAngle: Float = 73f,
+        tubeDiameter: Float = 32f, material: String = "Aluminum"
+    ) {
         topTubeMm = topTube
         seatTubeMm = seatTube
         wheelbaseMm = wheelbase
+        seatAngleDeg = seatAngle
+        headAngleDeg = headAngle
+        tubeDiameterMm = tubeDiameter
+        materialName = material
     }
     private var program = 0
     private var positionHandle = 0
@@ -140,10 +152,16 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val radius = 0.57f
         val bbX = -0.18f
         val bbY = -0.28f
-        val seatX = -0.57f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
-        val seatY = 0.58f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
+        val seatLength = 0.95f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
+        val seatRadians = Math.toRadians(seatAngleDeg.toDouble()).toFloat()
+        val seatX = bbX - seatLength * cos(seatRadians)
+        val seatY = bbY + seatLength * sin(seatRadians)
         val headX = seatX + 1.05f * (topTubeMm / 560f).coerceIn(0.8f, 1.2f)
-        val headY = 0.42f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
+        val headY = seatY - 0.12f
+        val headLength = 0.43f
+        val headRadians = Math.toRadians(headAngleDeg.toDouble()).toFloat()
+        val headTopX = headX + headLength * cos(headRadians)
+        val headTopY = headY + headLength * sin(headRadians)
 
         // Parametric bicycle frame tubes.
         frameSegment(frame, solidFrame, rear, wheelY, 0f, bbX, bbY, 0f)
@@ -151,10 +169,10 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         frameSegment(frame, solidFrame, seatX, seatY, 0f, rear, wheelY, 0f)
         frameSegment(frame, solidFrame, seatX, seatY, 0f, headX, headY, 0f)
         frameSegment(frame, solidFrame, headX, headY, 0f, bbX, bbY, 0f)
-        frameSegment(frame, solidFrame, seatX, seatY, 0f, seatX - 0.05f, 0.92f, 0f)
-        frameSegment(frame, solidFrame, headX, headY, 0f, headX + 0.08f, 0.83f, 0f)
-        frameSegment(frame, solidFrame, headX + 0.08f, 0.83f, 0f, headX + 0.34f, 0.86f, 0f)
-        frameSegment(frame, solidFrame, headX + 0.08f, 0.83f, 0f, headX - 0.18f, 0.84f, 0f)
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, seatX - 0.05f, seatY + 0.34f, 0f)
+        frameSegment(frame, solidFrame, headX, headY, 0f, headTopX, headTopY, 0f)
+        frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX + 0.26f, headTopY + 0.03f, 0f)
+        frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX - 0.24f, headTopY + 0.01f, 0f)
         // Fork and stays.
         frameSegment(frame, solidFrame, headX, headY, 0f, front, wheelY, 0f)
         frameSegment(frame, solidFrame, bbX, bbY, 0f, rear, wheelY, 0f)
@@ -179,7 +197,14 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             circle(details, centerX, wheelY, 0.07f)
         }
 
-        draw(solidFrame, 0.18f, 0.53f, 0.36f, 1f, GLES20.GL_TRIANGLES, 1f)
+        val materialColor = when (materialName) {
+            "Hi-ten steel" -> floatArrayOf(0.62f, 0.66f, 0.70f)
+            "Chromoly" -> floatArrayOf(0.70f, 0.43f, 0.25f)
+            "Carbon fiber" -> floatArrayOf(0.18f, 0.20f, 0.23f)
+            "Titanium" -> floatArrayOf(0.72f, 0.75f, 0.68f)
+            else -> floatArrayOf(0.18f, 0.53f, 0.36f)
+        }
+        draw(solidFrame, materialColor[0], materialColor[1], materialColor[2], 1f, GLES20.GL_TRIANGLES, 1f)
         draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 2f)
         draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
         draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
@@ -216,7 +241,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val sx = uy * rz - uz * ry
         val sy = uz * rx - ux * rz
         val sz = ux * ry - uy * rx
-        val radius = 0.027f
+        val radius = (tubeDiameterMm / 32f * 0.027f).coerceIn(0.018f, 0.04f)
         val sides = 10
         for (i in 0 until sides) {
             val a = (i * 2.0 * Math.PI / sides).toFloat()
