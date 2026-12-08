@@ -188,6 +188,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val tires = ArrayList<Float>()
         val rims = ArrayList<Float>()
         val details = ArrayList<Float>()
+        val rotors = ArrayList<Float>()
         val dimensions = ArrayList<Float>()
         val halfWheelbase = (wheelbaseMm / 1050f).coerceIn(0.8f, 1.25f)
         val rear = -halfWheelbase
@@ -217,9 +218,13 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         frameSegment(frame, solidFrame, headX, headY, 0f, headTopX, headTopY, 0f)
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX + 0.26f, headTopY + 0.03f, 0f)
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, headTopX - 0.24f, headTopY + 0.01f, 0f)
-        // Fork and stays.
+        // Twin fork blades with a small crown bridge and rake offset.
         val forkOffset = (forkRakeMm / 45f * 0.045f).coerceIn(0.025f, 0.075f)
-        frameSegment(frame, solidFrame, headX, headY, 0f, front - forkOffset, wheelY, 0f)
+        val forkX = front - forkOffset
+        val forkHalfWidth = 0.075f
+        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, wheelY, -forkHalfWidth)
+        frameSegment(frame, solidFrame, headX, headY, 0f, forkX, wheelY, forkHalfWidth)
+        frameSegment(frame, solidFrame, forkX, wheelY, -forkHalfWidth, forkX, wheelY, forkHalfWidth)
         val stemReach = (stemLengthMm / 90f * 0.18f).coerceIn(0.08f, 0.28f)
         val stemEndX = headTopX + stemReach
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, stemEndX, headTopY + 0.025f, 0f)
@@ -235,8 +240,19 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val ringRadius = (chainringTeeth / 42f * 0.13f).coerceIn(0.09f, 0.17f)
         circle(details, bbX, bbY, ringRadius)
         val rotorRadius = (brakeRotorMm / 160f * 0.16f).coerceIn(0.13f, 0.21f)
-        circle(details, rear, wheelY, rotorRadius)
-        circle(details, front, wheelY, rotorRadius)
+        val rotorInner = rotorRadius * 0.42f
+        // Ventilated disc rotors: solid annular faces on both wheel hubs.
+        for (centerX in listOf(rear, front)) {
+            addRingBand(rotors, centerX, wheelY, rotorRadius, rotorInner, -0.052f)
+            addRingBand(rotors, centerX, wheelY, rotorRadius, rotorInner, 0.052f)
+            circle(details, centerX, wheelY, rotorInner)
+            for (i in 0 until 6) {
+                val a = (i * 2.0 * Math.PI / 6.0).toFloat()
+                val boltX = centerX + rotorInner * 0.72f * cos(a)
+                val boltY = wheelY + rotorInner * 0.72f * sin(a)
+                circle(details, boltX, boltY, 0.012f)
+            }
+        }
 
         // Tire sidewalls and rim lips are generated as filled annular meshes.
         val tireHalfWidth = (tireWidthMm / 35f * 0.028f).coerceIn(0.014f, 0.052f)
@@ -298,12 +314,14 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 2f)
             draw(tires, 0.055f, 0.065f, 0.075f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rims, 0.58f, 0.64f, 0.69f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
             draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
         } else {
             draw(frame, 0.32f, 0.92f, 0.62f, 1f, GLES20.GL_LINES, 2.6f)
             draw(tires, 0.12f, 0.14f, 0.15f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(rims, 0.65f, 0.70f, 0.74f, 1f, GLES20.GL_TRIANGLES, 1f)
+            draw(rotors, 0.48f, 0.52f, 0.56f, 1f, GLES20.GL_TRIANGLES, 1f)
             draw(wheels, 0.86f, 0.90f, 0.82f, 1f, GLES20.GL_LINES, 2.2f)
             draw(details, 0.95f, 0.72f, 0.35f, 1f, GLES20.GL_LINES, 2f)
             draw(dimensions, 0.96f, 0.78f, 0.36f, 1f, GLES20.GL_LINES, 1.8f)
