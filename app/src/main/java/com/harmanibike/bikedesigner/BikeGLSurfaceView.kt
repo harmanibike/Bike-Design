@@ -99,6 +99,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     private val model = FloatArray(16)
     private val vp = FloatArray(16)
     private val mvp = FloatArray(16)
+    @Volatile private var viewportRatio = 1f
 
     fun rotate(dx: Float, dy: Float) {
         yaw = (yaw + dx) % 360f
@@ -135,8 +136,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
 
     override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
         GLES20.glViewport(0, 0, width, height)
-        val ratio = width.toFloat() / height.coerceAtLeast(1)
-        Matrix.perspectiveM(projection, 0, 42f, ratio, 0.1f, 30f)
+        viewportRatio = width.toFloat() / height.coerceAtLeast(1)
+        Matrix.perspectiveM(projection, 0, 42f, viewportRatio, 0.1f, 30f)
     }
 
     override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
@@ -148,8 +149,13 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         }
         Matrix.setIdentityM(model, 0)
         if (viewMode == "3D") {
+            Matrix.perspectiveM(projection, 0, 42f, viewportRatio, 0.1f, 30f)
             Matrix.rotateM(model, 0, pitch, 1f, 0f, 0f)
             Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        } else {
+            val halfHeight = 1.55f
+            val halfWidth = halfHeight * viewportRatio.coerceAtLeast(0.5f)
+            Matrix.orthoM(projection, 0, -halfWidth, halfWidth, -halfHeight, halfHeight, 0.1f, 30f)
         }
         Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
         Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
@@ -160,6 +166,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val solidFrame = ArrayList<Float>()
         val wheels = ArrayList<Float>()
         val details = ArrayList<Float>()
+        val dimensions = ArrayList<Float>()
         val halfWheelbase = (wheelbaseMm / 1050f).coerceIn(0.8f, 1.25f)
         val rear = -halfWheelbase
         val front = halfWheelbase
@@ -212,6 +219,18 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             circle(details, centerX, wheelY, 0.07f)
         }
 
+        // Dimension guides for the side-elevation technical view.
+        if (viewMode == "Side") {
+            val dimY = -1.12f
+            segment(dimensions, rear, wheelY - 0.04f, 0.05f, rear, dimY - 0.06f, 0.05f)
+            segment(dimensions, front, wheelY - 0.04f, 0.05f, front, dimY - 0.06f, 0.05f)
+            dimensionLine(dimensions, rear, dimY, front, dimY)
+            val tubeDimY = maxOf(seatY, headY) + 0.18f
+            segment(dimensions, seatX, seatY + 0.04f, 0.05f, seatX, tubeDimY + 0.05f, 0.05f)
+            segment(dimensions, headX, headY + 0.04f, 0.05f, headX, tubeDimY + 0.05f, 0.05f)
+            dimensionLine(dimensions, seatX, tubeDimY, headX, tubeDimY)
+        }
+
         val materialColor = when (materialName) {
             "Hi-ten steel" -> floatArrayOf(0.62f, 0.66f, 0.70f)
             "Chromoly" -> floatArrayOf(0.70f, 0.43f, 0.25f)
@@ -228,7 +247,15 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             draw(frame, 0.32f, 0.92f, 0.62f, 1f, GLES20.GL_LINES, 2.6f)
             draw(wheels, 0.86f, 0.90f, 0.82f, 1f, GLES20.GL_LINES, 2.2f)
             draw(details, 0.95f, 0.72f, 0.35f, 1f, GLES20.GL_LINES, 2f)
+            draw(dimensions, 0.96f, 0.78f, 0.36f, 1f, GLES20.GL_LINES, 1.8f)
         }
+    }
+
+    private fun dimensionLine(out: MutableList<Float>, x1: Float, y1: Float, x2: Float, y2: Float) {
+        segment(out, x1, y1, 0.05f, x2, y2, 0.05f)
+        val tick = 0.045f
+        segment(out, x1 - tick, y1 - tick, 0.05f, x1 + tick, y1 + tick, 0.05f)
+        segment(out, x2 - tick, y2 - tick, 0.05f, x2 + tick, y2 + tick, 0.05f)
     }
 
     private fun shader(type: Int, source: String): Int {
