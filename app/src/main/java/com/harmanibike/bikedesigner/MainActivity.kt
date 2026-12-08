@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -39,6 +41,17 @@ private fun DesignerHome() {
     var topTube by remember { mutableFloatStateOf(560f) }
     var seatTube by remember { mutableFloatStateOf(480f) }
     var wheelbase by remember { mutableFloatStateOf(1050f) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("bike_designer_projects", android.content.Context.MODE_PRIVATE) }
+    LaunchedEffect(preferences) {
+        if (preferences.getBoolean("has_project", false)) {
+            projectName = preferences.getString("project_name", projectName) ?: projectName
+            topTube = preferences.getFloat("top_tube", topTube)
+            seatTube = preferences.getFloat("seat_tube", seatTube)
+            wheelbase = preferences.getFloat("wheelbase", wheelbase)
+        }
+    }
     Surface(Modifier.fillMaxSize(), color = Ink) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -48,8 +61,44 @@ private fun DesignerHome() {
                     Text("TATA BIKE DESIGNER", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                     Text("3D Bicycle CAD Studio", color = Muted, fontSize = 12.sp)
                 }
-                IconButton(onClick = {}) { Icon(Icons.Default.Save, "Save", tint = Color.White) }
-                IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, "More", tint = Color.White) }
+                IconButton(onClick = {
+                    preferences.edit()
+                        .putBoolean("has_project", true)
+                        .putString("project_name", projectName)
+                        .putFloat("top_tube", topTube)
+                        .putFloat("seat_tube", seatTube)
+                        .putFloat("wheelbase", wheelbase)
+                        .apply()
+                    Toast.makeText(context, "Project saved offline", Toast.LENGTH_SHORT).show()
+                }) { Icon(Icons.Default.Save, "Save project", tint = Color.White) }
+                Box {
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(Icons.Default.MoreVert, "Project menu", tint = Color.White)
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Open saved project") },
+                            onClick = {
+                                projectName = preferences.getString("project_name", projectName) ?: projectName
+                                topTube = preferences.getFloat("top_tube", topTube)
+                                seatTube = preferences.getFloat("seat_tube", seatTube)
+                                wheelbase = preferences.getFloat("wheelbase", wheelbase)
+                                menuExpanded = false
+                                Toast.makeText(context, "Project loaded", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("New blank project") },
+                            onClick = {
+                                projectName = "Untitled bicycle"
+                                topTube = 560f
+                                seatTube = 480f
+                                wheelbase = 1050f
+                                menuExpanded = false
+                            }
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(18.dp))
             OutlinedTextField(
