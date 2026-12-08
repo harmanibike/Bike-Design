@@ -71,6 +71,14 @@ private fun DesignerHome() {
         put("forkRake", forkRake); put("handlebarWidth", handlebarWidth); put("stemLength", stemLength)
         put("crankLength", crankLength); put("chainringTeeth", chainringTeeth)
         put("brakeRotor", brakeRotor); put("frameMaterial", frameMaterial)
+        put("sketchEntities", org.json.JSONArray().apply {
+            sketchEntities.forEach { e ->
+                put(org.json.JSONObject().apply {
+                    put("type", e.type); put("x1", e.x1); put("y1", e.y1)
+                    put("x2", e.x2); put("y2", e.y2)
+                })
+            }
+        })
     }
     fun refreshProjects() {
         projectIds = preferences.getStringSet("project_ids", emptySet())?.toList()?.sorted() ?: emptyList()
@@ -101,6 +109,15 @@ private fun DesignerHome() {
         chainringTeeth = p.optDouble("chainringTeeth", 42.0).toFloat()
         brakeRotor = p.optDouble("brakeRotor", 160.0).toFloat()
         frameMaterial = p.optString("frameMaterial", "Aluminum")
+        val savedSketch = p.optJSONArray("sketchEntities")
+        sketchEntities = if (savedSketch == null) emptyList() else
+            (0 until savedSketch.length()).mapNotNull { index ->
+                runCatching {
+                    val e = savedSketch.getJSONObject(index)
+                    SketchEntity(e.optString("type", "Line"), e.optDouble("x1").toFloat(),
+                        e.optDouble("y1").toFloat(), e.optDouble("x2").toFloat(), e.optDouble("y2").toFloat())
+                }.getOrNull()
+            }
         currentProjectId = id
         Toast.makeText(context, "Project opened", Toast.LENGTH_SHORT).show()
     }
