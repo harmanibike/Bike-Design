@@ -66,6 +66,8 @@ private fun DesignerHome() {
     var menuExpanded by remember { mutableStateOf(false) }
     var showProjectManager by remember { mutableStateOf(false) }
     var isPreviewFullScreen by remember { mutableStateOf(false) }
+    var previewViewMode by remember { mutableStateOf("3D") }
+    var previewSurface by remember { mutableStateOf<BikeGLSurfaceView?>(null) }
     var currentProjectId by remember { mutableStateOf("") }
     var projectIds by remember { mutableStateOf(emptyList<String>()) }
     val context = LocalContext.current
@@ -197,13 +199,13 @@ private fun DesignerHome() {
         if (isPreviewFullScreen) {
             Box(Modifier.fillMaxSize().background(Color(0xFF080D12))) {
                 AndroidView(
-                    factory = { ctx -> BikeGLSurfaceView(ctx) },
+                    factory = { ctx -> BikeGLSurfaceView(ctx).also { previewSurface = it } },
                     update = { view ->
                         view.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle,
                             tubeDiameter, frameMaterial, wheelDiameter, tireWidth, forkRake,
                             handlebarWidth, stemLength, crankLength, chainringTeeth, brakeRotor,
                             chainstay, headTube, bbDrop)
-                        view.setViewMode("3D")
+                        view.setViewMode(previewViewMode)
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -222,14 +224,47 @@ private fun DesignerHome() {
                         Text("Keluar preview", color = Color.White, fontSize = 12.sp)
                     }
                 }
-                Surface(
-                    color = Color(0xAA111A22),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("PREVIEW 3D • DRAG UNTUK ORBIT • PINCH UNTUK ZOOM",
-                        color = Accent, fontSize = 10.sp,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf("3D", "Side", "Front", "Top").forEach { mode ->
+                            Surface(
+                                onClick = { previewViewMode = mode },
+                                color = if (previewViewMode == mode) Accent else Color(0xDD17212B),
+                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier.padding(horizontal = 3.dp)
+                            ) {
+                                Text(mode, color = if (previewViewMode == mode) Ink else Color.White,
+                                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp))
+                            }
+                        }
+                        Surface(
+                            onClick = { previewSurface?.resetCamera() },
+                            color = Color(0xDD17212B),
+                            shape = RoundedCornerShape(9.dp),
+                            modifier = Modifier.padding(start = 5.dp)
+                        ) {
+                            Icon(Icons.Default.CenterFocusStrong, "Reset camera", tint = Color.White,
+                                modifier = Modifier.padding(10.dp).size(18.dp))
+                        }
+                    }
+                    Surface(
+                        color = Color(0xAA111A22),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("DRAG: PUTAR MODEL   •   PINCH: ZOOM",
+                            color = Accent, fontSize = 10.sp,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp))
+                    }
                 }
             }
         } else {
