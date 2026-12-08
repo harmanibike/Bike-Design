@@ -142,11 +142,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
 
     override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        when (viewMode) {
-            "Front" -> Matrix.setLookAtM(view, 0, cameraDistance, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
-            "Top" -> Matrix.setLookAtM(view, 0, 0f, cameraDistance, 0f, 0f, 0f, 0f, 0f, 0f, -1f)
-            else -> Matrix.setLookAtM(view, 0, 0f, 0f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
-        }
+        Matrix.setLookAtM(view, 0, 0f, 0f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
         Matrix.setIdentityM(model, 0)
         if (viewMode == "3D") {
             Matrix.perspectiveM(projection, 0, 42f, viewportRatio, 0.1f, 30f)
@@ -156,6 +152,10 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             val halfHeight = 1.55f
             val halfWidth = halfHeight * viewportRatio.coerceAtLeast(0.5f)
             Matrix.orthoM(projection, 0, -halfWidth, halfWidth, -halfHeight, halfHeight, 0.1f, 30f)
+            when (viewMode) {
+                "Front" -> Matrix.rotateM(model, 0, 90f, 0f, 1f, 0f)
+                "Top" -> Matrix.rotateM(model, 0, 90f, 1f, 0f, 0f)
+            }
         }
         Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
         Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
@@ -229,6 +229,13 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             segment(dimensions, seatX, seatY + 0.04f, 0.05f, seatX, tubeDimY + 0.05f, 0.05f)
             segment(dimensions, headX, headY + 0.04f, 0.05f, headX, tubeDimY + 0.05f, 0.05f)
             dimensionLine(dimensions, seatX, tubeDimY, headX, tubeDimY)
+            // Wheel diameter dimension beside the rear wheel.
+            val wheelDimX = rear - 0.18f
+            segment(dimensions, wheelDimX - 0.04f, wheelY - radius, 0.05f,
+                wheelDimX + 0.06f, wheelY - radius, 0.05f)
+            segment(dimensions, wheelDimX - 0.04f, wheelY + radius, 0.05f,
+                wheelDimX + 0.06f, wheelY + radius, 0.05f)
+            dimensionLine(dimensions, wheelDimX, wheelY - radius, wheelDimX, wheelY + radius)
         }
 
         val materialColor = when (materialName) {
