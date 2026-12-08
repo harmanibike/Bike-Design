@@ -20,6 +20,10 @@ class BikeGLSurfaceView(context: Context) : GLSurfaceView(context) {
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
+    fun setDimensions(topTube: Float, seatTube: Float, wheelbase: Float) {
+        bikeRenderer.setDimensions(topTube, seatTube, wheelbase)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -126,6 +130,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
 
         val frame = ArrayList<Float>()
+        val solidFrame = ArrayList<Float>()
         val wheels = ArrayList<Float>()
         val details = ArrayList<Float>()
         val halfWheelbase = (wheelbaseMm / 1050f).coerceIn(0.8f, 1.25f)
@@ -141,19 +146,19 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val headY = 0.42f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
 
         // Parametric bicycle frame tubes.
-        segment(frame, rear, wheelY, 0f, bbX, bbY, 0f)
-        segment(frame, bbX, bbY, 0f, seatX, seatY, 0f)
-        segment(frame, seatX, seatY, 0f, rear, wheelY, 0f)
-        segment(frame, seatX, seatY, 0f, headX, headY, 0f)
-        segment(frame, headX, headY, 0f, bbX, bbY, 0f)
-        segment(frame, seatX, seatY, 0f, seatX - 0.05f, 0.92f, 0f)
-        segment(frame, headX, headY, 0f, headX + 0.08f, 0.83f, 0f)
-        segment(frame, headX + 0.08f, 0.83f, 0f, headX + 0.34f, 0.86f, 0f)
-        segment(frame, headX + 0.08f, 0.83f, 0f, headX - 0.18f, 0.84f, 0f)
+        frameSegment(frame, solidFrame, rear, wheelY, 0f, bbX, bbY, 0f)
+        frameSegment(frame, solidFrame, bbX, bbY, 0f, seatX, seatY, 0f)
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, rear, wheelY, 0f)
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, headX, headY, 0f)
+        frameSegment(frame, solidFrame, headX, headY, 0f, bbX, bbY, 0f)
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, seatX - 0.05f, 0.92f, 0f)
+        frameSegment(frame, solidFrame, headX, headY, 0f, headX + 0.08f, 0.83f, 0f)
+        frameSegment(frame, solidFrame, headX + 0.08f, 0.83f, 0f, headX + 0.34f, 0.86f, 0f)
+        frameSegment(frame, solidFrame, headX + 0.08f, 0.83f, 0f, headX - 0.18f, 0.84f, 0f)
         // Fork and stays.
-        segment(frame, headX, headY, 0f, front, wheelY, 0f)
-        segment(frame, bbX, bbY, 0f, rear, wheelY, 0f)
-        segment(frame, bbX, bbY, 0f, bbX + 0.10f, -0.48f, 0f)
+        frameSegment(frame, solidFrame, headX, headY, 0f, front, wheelY, 0f)
+        frameSegment(frame, solidFrame, bbX, bbY, 0f, rear, wheelY, 0f)
+        frameSegment(frame, solidFrame, bbX, bbY, 0f, bbX + 0.10f, -0.48f, 0f)
         // Crank and pedals.
         segment(details, bbX - 0.18f, bbY, 0.03f, bbX + 0.18f, bbY, 0.03f)
         segment(details, bbX + 0.18f, bbY, 0.03f, bbX + 0.25f, bbY - 0.08f, 0.03f)
@@ -174,7 +179,8 @@ private class BikeRenderer : GLSurfaceView.Renderer {
             circle(details, centerX, wheelY, 0.07f)
         }
 
-        draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 3f)
+        draw(solidFrame, 0.18f, 0.53f, 0.36f, 1f, GLES20.GL_TRIANGLES, 1f)
+        draw(frame, 0.25f, 0.78f, 0.53f, 1f, GLES20.GL_LINES, 2f)
         draw(wheels, 0.72f, 0.79f, 0.84f, 1f, GLES20.GL_LINES, 2.4f)
         draw(details, 0.92f, 0.65f, 0.28f, 1f, GLES20.GL_LINES, 2f)
     }
@@ -184,6 +190,54 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         GLES20.glShaderSource(id, source)
         GLES20.glCompileShader(id)
         return id
+    }
+
+    private fun frameSegment(
+        lines: MutableList<Float>, triangles: MutableList<Float>,
+        ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float
+    ) {
+        segment(lines, ax, ay, az, bx, by, bz)
+        val dx = bx - ax
+        val dy = by - ay
+        val dz = bz - az
+        val length = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+        if (length < 0.0001f) return
+        val ux = dx / length
+        val uy = dy / length
+        val uz = dz / length
+        var rx = uy
+        var ry = -ux
+        var rz = 0f
+        var rl = kotlin.math.sqrt(rx * rx + ry * ry + rz * rz)
+        if (rl < 0.0001f) {
+            rx = 1f; ry = 0f; rz = 0f; rl = 1f
+        }
+        rx /= rl; ry /= rl; rz /= rl
+        val sx = uy * rz - uz * ry
+        val sy = uz * rx - ux * rz
+        val sz = ux * ry - uy * rx
+        val radius = 0.027f
+        val sides = 10
+        for (i in 0 until sides) {
+            val a = (i * 2.0 * Math.PI / sides).toFloat()
+            val b = ((i + 1) * 2.0 * Math.PI / sides).toFloat()
+            val ax1 = ax + radius * (rx * cos(a) + sx * sin(a))
+            val ay1 = ay + radius * (ry * cos(a) + sy * sin(a))
+            val az1 = az + radius * (rz * cos(a) + sz * sin(a))
+            val bx1 = ax + radius * (rx * cos(b) + sx * sin(b))
+            val by1 = ay + radius * (ry * cos(b) + sy * sin(b))
+            val bz1 = az + radius * (rz * cos(b) + sz * sin(b))
+            val ax2 = bx + radius * (rx * cos(a) + sx * sin(a))
+            val ay2 = by + radius * (ry * cos(a) + sy * sin(a))
+            val az2 = bz + radius * (rz * cos(a) + sz * sin(a))
+            val bx2 = bx + radius * (rx * cos(b) + sx * sin(b))
+            val by2 = by + radius * (ry * cos(b) + sy * sin(b))
+            val bz2 = bz + radius * (rz * cos(b) + sz * sin(b))
+            triangles.addAll(listOf(
+                ax1, ay1, az1, ax2, ay2, az2, bx2, by2, bz2,
+                ax1, ay1, az1, bx2, by2, bz2, bx1, by1, bz1
+            ))
+        }
     }
 
     private fun segment(out: MutableList<Float>, ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float) {
