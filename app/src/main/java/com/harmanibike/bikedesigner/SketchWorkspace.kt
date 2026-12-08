@@ -107,10 +107,43 @@ fun SketchWorkspace(
                 contentPadding = PaddingValues(horizontal = 3.dp)
             ) { Text("Redo", color = if (redoStack.isNotEmpty()) Color.White else Color.Gray, fontSize = 10.sp) }
         }
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = {
+                    val rearAxle = Offset(0.18f, 0.72f)
+                    val frontAxle = Offset(0.82f, 0.72f)
+                    val bottomBracket = Offset(0.43f, 0.72f)
+                    val seatTop = Offset(0.34f, 0.25f)
+                    val headTop = Offset(0.68f, 0.32f)
+                    val headBottom = Offset(0.65f, 0.49f)
+                    val frameLines = listOf(
+                        seatTop to bottomBracket,
+                        seatTop to headTop,
+                        headBottom to bottomBracket,
+                        headTop to headBottom,
+                        bottomBracket to rearAxle,
+                        seatTop to rearAxle,
+                        headBottom to frontAxle
+                    ).map { (a, b) -> SketchEntity("Line", a.x, a.y, b.x, b.y) }
+                    val wheelRadius = 0.12f
+                    val wheels = listOf(rearAxle, frontAxle).map { center ->
+                        SketchEntity("Circle", center.x, center.y, center.x + wheelRadius, center.y)
+                    }
+                    applyChange(entities + frameLines + wheels)
+                    tool = "Select"
+                    firstPoint = null
+                    dimensionResult = "PRESET • Rangka sepeda samping ditambahkan"
+                },
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+            ) { Text("Insert bicycle", color = Color(0xFF55C58A), fontSize = 10.sp) }
             TextButton(onClick = {
                 if (entities.isNotEmpty()) applyChange(emptyList())
                 firstPoint = null
+                dimensionResult = null
             }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                 Text("Clear all", color = Color(0xFFFF9B8F), fontSize = 10.sp)
             }
