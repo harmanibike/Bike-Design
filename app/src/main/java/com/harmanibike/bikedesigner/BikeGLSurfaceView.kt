@@ -233,7 +233,7 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         frameSegment(frame, solidFrame, rear, wheelY, 0f, bbX, bbY, 0f)
         frameSegment(frame, solidFrame, bbX, bbY, 0f, seatX, seatY, 0f)
         frameSegment(frame, solidFrame, seatX, seatY, 0f, rear, wheelY, 0f)
-        frameSegment(frame, solidFrame, seatX, seatY, 0f, headX, headY, 0f)
+        frameSegment(frame, solidFrame, seatX, seatY, 0f, headTopX, headTopY, 0f)
         frameSegment(frame, solidFrame, headX, headY, 0f, bbX, bbY, 0f)
         frameSegment(frame, solidFrame, seatX, seatY, 0f, seatX - 0.05f, seatY + 0.34f, 0f)
         frameSegment(frame, solidFrame, headX, headY, 0f, headTopX, headTopY, 0f)
@@ -253,7 +253,6 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, stemEndX, headTopY + 0.025f, 0f)
         val barHalf = (handlebarWidthMm / 720f * 0.42f).coerceIn(0.34f, 0.49f)
         frameSegment(frame, solidFrame, stemEndX - barHalf, headTopY + 0.025f, 0f, stemEndX + barHalf, headTopY + 0.025f, 0f)
-        frameSegment(frame, solidFrame, bbX, bbY, 0f, rear, wheelY, 0f)
         frameSegment(frame, solidFrame, bbX, bbY, 0f, bbX + 0.10f, -0.48f, 0f)
         // Crank and pedals.
         val crankArm = (crankLengthMm / 170f * 0.19f).coerceIn(0.16f, 0.21f)
