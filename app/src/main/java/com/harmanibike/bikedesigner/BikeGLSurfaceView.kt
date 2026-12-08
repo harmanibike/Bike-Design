@@ -274,6 +274,17 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, forkX, forkY, forkHalfWidth, 1.35f, 1.35f)
         frameSegment(frame, solidFrame, forkX, forkY, -forkHalfWidth, front, wheelY, -forkHalfWidth, 0.68f, 0.56f)
         frameSegment(frame, solidFrame, forkX, forkY, forkHalfWidth, front, wheelY, forkHalfWidth, 0.68f, 0.56f)
+
+        // Sculpted junctions: reinforced bottom-bracket shell, seat cluster,
+        // headset cups, fork crown and compact axle dropouts.
+        addEllipsoid(solidFrame, bbX, bbY, 0f, 0.105f, 0.085f, 0.105f)
+        addEllipsoid(solidFrame, seatX, seatY, 0f, 0.075f, 0.070f, 0.070f)
+        addEllipsoid(solidFrame, headTopX, headTopY, 0f, 0.072f, 0.060f, 0.075f)
+        addEllipsoid(solidFrame, headX, headY, 0f, 0.078f, 0.065f, 0.080f)
+        addEllipsoid(solidFrame, forkX, forkY, 0f, 0.095f, 0.055f, 0.115f)
+        addEllipsoid(solidFrame, rear, wheelY, 0f, 0.065f, 0.052f, 0.095f)
+        addEllipsoid(solidFrame, front, wheelY, 0f, 0.060f, 0.050f, 0.090f)
+
         val stemReach = (stemLengthMm / 90f * 0.18f).coerceIn(0.08f, 0.28f)
         val stemEndX = headTopX + stemReach
         frameSegment(frame, solidFrame, headTopX, headTopY, 0f, stemEndX, headTopY + 0.025f, 0f)
