@@ -41,6 +41,11 @@ private fun DesignerHome() {
     var topTube by remember { mutableFloatStateOf(560f) }
     var seatTube by remember { mutableFloatStateOf(480f) }
     var wheelbase by remember { mutableFloatStateOf(1050f) }
+    var seatAngle by remember { mutableFloatStateOf(73f) }
+    var headAngle by remember { mutableFloatStateOf(73f) }
+    var tubeDiameter by remember { mutableFloatStateOf(32f) }
+    var frameMaterial by remember { mutableStateOf("Aluminum") }
+    var materialMenu by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("bike_designer_projects", android.content.Context.MODE_PRIVATE) }
@@ -50,6 +55,10 @@ private fun DesignerHome() {
             topTube = preferences.getFloat("top_tube", topTube)
             seatTube = preferences.getFloat("seat_tube", seatTube)
             wheelbase = preferences.getFloat("wheelbase", wheelbase)
+            seatAngle = preferences.getFloat("seat_angle", seatAngle)
+            headAngle = preferences.getFloat("head_angle", headAngle)
+            tubeDiameter = preferences.getFloat("tube_diameter", tubeDiameter)
+            frameMaterial = preferences.getString("frame_material", frameMaterial) ?: frameMaterial
         }
     }
     Surface(Modifier.fillMaxSize(), color = Ink) {
@@ -68,6 +77,10 @@ private fun DesignerHome() {
                         .putFloat("top_tube", topTube)
                         .putFloat("seat_tube", seatTube)
                         .putFloat("wheelbase", wheelbase)
+                        .putFloat("seat_angle", seatAngle)
+                        .putFloat("head_angle", headAngle)
+                        .putFloat("tube_diameter", tubeDiameter)
+                        .putString("frame_material", frameMaterial)
                         .apply()
                     Toast.makeText(context, "Project saved offline", Toast.LENGTH_SHORT).show()
                 }) { Icon(Icons.Default.Save, "Save project", tint = Color.White) }
@@ -83,6 +96,10 @@ private fun DesignerHome() {
                                 topTube = preferences.getFloat("top_tube", topTube)
                                 seatTube = preferences.getFloat("seat_tube", seatTube)
                                 wheelbase = preferences.getFloat("wheelbase", wheelbase)
+                                seatAngle = preferences.getFloat("seat_angle", seatAngle)
+                                headAngle = preferences.getFloat("head_angle", headAngle)
+                                tubeDiameter = preferences.getFloat("tube_diameter", tubeDiameter)
+                                frameMaterial = preferences.getString("frame_material", frameMaterial) ?: frameMaterial
                                 menuExpanded = false
                                 Toast.makeText(context, "Project loaded", Toast.LENGTH_SHORT).show()
                             }
@@ -94,6 +111,10 @@ private fun DesignerHome() {
                                 topTube = 560f
                                 seatTube = 480f
                                 wheelbase = 1050f
+                                seatAngle = 73f
+                                headAngle = 73f
+                                tubeDiameter = 32f
+                                frameMaterial = "Aluminum"
                                 menuExpanded = false
                             }
                         )
@@ -122,7 +143,7 @@ private fun DesignerHome() {
                     ) {
                         AndroidView(
                             factory = { context -> BikeGLSurfaceView(context) },
-                            update = { it.setDimensions(topTube, seatTube, wheelbase) },
+                            update = { it.setDimensions(topTube, seatTube, wheelbase, seatAngle, headAngle, tubeDiameter, frameMaterial) },
                             modifier = Modifier.fillMaxSize()
                         )
                         Surface(
@@ -171,6 +192,22 @@ private fun DesignerHome() {
             CompactDimensionSlider("Top tube", topTube, 480f..640f) { topTube = it }
             CompactDimensionSlider("Seat tube", seatTube, 400f..560f) { seatTube = it }
             CompactDimensionSlider("Wheelbase", wheelbase, 900f..1200f) { wheelbase = it }
+            CompactDimensionSlider("Seat angle", seatAngle, 68f..78f, "°") { seatAngle = it }
+            CompactDimensionSlider("Head angle", headAngle, 68f..78f, "°") { headAngle = it }
+            CompactDimensionSlider("Tube Ø", tubeDiameter, 25f..45f, " mm") { tubeDiameter = it }
+            Box {
+                OutlinedButton(onClick = { materialMenu = true }) {
+                    Text("Frame material: $frameMaterial", color = Accent, fontSize = 11.sp)
+                }
+                DropdownMenu(expanded = materialMenu, onDismissRequest = { materialMenu = false }) {
+                    listOf("Hi-ten steel", "Chromoly", "Aluminum", "Carbon fiber", "Titanium").forEach { material ->
+                        DropdownMenuItem(text = { Text(material) }, onClick = {
+                            frameMaterial = material
+                            materialMenu = false
+                        })
+                    }
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Text("Offline-first • Metric units • Project v0.1.0", color = Muted, fontSize = 10.sp)
         }
@@ -201,13 +238,14 @@ private fun CompactDimensionSlider(
     label: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
+    onValueChange: (Float) -> Unit,
+    unit: String = " mm"
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(30.dp)) {
         Text(label, color = Muted, fontSize = 10.sp, modifier = Modifier.width(76.dp))
         Slider(value = value, onValueChange = onValueChange, valueRange = range,
             modifier = Modifier.weight(1f).height(28.dp))
-        Text(value.toInt().toString() + " mm", color = Color.White, fontSize = 10.sp,
+        Text(value.toInt().toString() + unit, color = Color.White, fontSize = 10.sp,
             modifier = Modifier.width(58.dp))
     }
 }
