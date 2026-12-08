@@ -3,6 +3,7 @@ package com.harmanibike.bikedesigner
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -12,6 +13,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,6 +57,8 @@ fun SketchWorkspace(
     var dimensionInput by remember { mutableStateOf("") }
     var dimensionError by remember { mutableStateOf<String?>(null) }
     var showParametricFrame by remember { mutableStateOf(true) }
+    var viewportZoom by remember { mutableFloatStateOf(1f) }
+    var viewportPan by remember { mutableStateOf(Offset.Zero) }
 
     fun applyChange(next: List<SketchEntity>) {
         if (next == entities) return
@@ -175,6 +180,12 @@ fun SketchWorkspace(
                     modifier = Modifier.height(28.dp)
                 )
             }
+            TextButton(onClick = { viewportZoom = (viewportZoom * 1.25f).coerceAtMost(4f) },
+                contentPadding = PaddingValues(horizontal = 3.dp)) { Text("+", color = Color.White) }
+            TextButton(onClick = { viewportZoom = (viewportZoom / 1.25f).coerceAtLeast(0.5f) },
+                contentPadding = PaddingValues(horizontal = 3.dp)) { Text("−", color = Color.White) }
+            TextButton(onClick = { viewportZoom = 1f; viewportPan = Offset.Zero },
+                contentPadding = PaddingValues(horizontal = 3.dp)) { Text("Reset", color = Color(0xFF55C58A), fontSize = 9.sp) }
         }
         Text(
             when (tool) {
@@ -191,11 +202,18 @@ fun SketchWorkspace(
             Modifier.fillMaxWidth().weight(1f)
                 .onSizeChanged { canvasSize = it }
                 .background(Color(0xFFF8FAFC), RoundedCornerShape(6.dp))
-                .pointerInput(tool, entities, selectedIndex, moveAnchor, gridStepMm) {
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoomChange, _ ->
+                        viewportPan = viewportPan + pan
+                        viewportZoom = (viewportZoom * zoomChange).coerceIn(0.5f, 4f)
+                    }
+                }
+                .pointerInput(tool, entities, selectedIndex, moveAnchor, gridStepMm, viewportZoom, viewportPan) {
                     detectTapGestures { tap ->
-                        val scale = minOf(size.width / 1200f, size.height / 800f)
-                        val offsetX = (size.width - 1200f * scale) / 2f
-                        val offsetY = (size.height - 800f * scale) / 2f
+                        val baseScale = minOf(size.width / 1200f, size.height / 800f)
+                        val scale = baseScale * viewportZoom
+                        val offsetX = (size.width - 1200f * scale) / 2f + viewportPan.x
+                        val offsetY = (size.height - 800f * scale) / 2f + viewportPan.y
                         val raw = Offset(((tap.x - offsetX) / scale).coerceIn(0f, 1200f),
                             ((tap.y - offsetY) / scale).coerceIn(0f, 800f))
                         val endpoints = entities.flatMap { listOf(Offset(it.x1, it.y1), Offset(it.x2, it.y2)) }
@@ -254,9 +272,9 @@ fun SketchWorkspace(
                     }
                 }
         ) {
-            val scale = minOf(size.width / 1200f, size.height / 800f)
-            val offsetX = (size.width - 1200f * scale) / 2f
-            val offsetY = (size.height - 800f * scale) / 2f
+            val scale = minOf(size.width / 1200f, size.height / 800f) * viewportZoom
+            val offsetX = (size.width - 1200f * scale) / 2f + viewportPan.x
+            val offsetY = (size.height - 800f * scale) / 2f + viewportPan.y
             fun worldToScreen(x: Float, y: Float) = Offset(offsetX + x * scale, offsetY + y * scale)
             val gridPx = gridStepMm * scale
             var x = offsetX
@@ -305,7 +323,13 @@ fun SketchWorkspace(
                 val scale = minOf(size.width / (maxX - minX), size.height / (maxY - minY)) * 0.90f
                 val offsetX = (size.width - (maxX - minX) * scale) / 2f
                 val offsetY = (size.height - (maxY - minY) * scale) / 2f
-                fun mapPoint(x: Float, y: Float) = Offset(offsetX + (x - minX) * scale, offsetY + (maxY - y) * scale)
+                fun mapPoint(x: Float, y: Float): Offset {
+                    val base = Offset(offsetX + (x - minX) * scale, offsetY + (maxY - y) * scale)
+                    return Offset(
+                        (base.x - size.width / 2f) * viewportZoom + size.width / 2f + viewportPan.x,
+                        (base.y - size.height / 2f) * viewportZoom + size.height / 2f + viewportPan.y
+                    )
+                }
                 val rear = mapPoint(0f, 0f)
                 val front = mapPoint(frontX, 0f)
                 val bb = mapPoint(bbX, bbY)
@@ -353,8 +377,50 @@ fun SketchWorkspace(
                     bbX + crankLengthMm * kotlin.math.cos(crankAngle).toFloat(),
                     bbY + crankLengthMm * kotlin.math.sin(crankAngle).toFloat()
                 )
-                drawLine(Color(0xFFB66B31), bb, crankTip, 4f, cap = StrokeCap.Round)
-                drawCircle(Color(0xFFB66B31), 4f, crankTip)
+                drawLine(Color(0xFFB66B31), bb, crankTip, 4f * viewportZoom, cap = StrokeCap.Round)
+                drawCircle(Color(0xFFB66B31), 4f * viewportZoom, crankTip)
+
+                // Dimension annotations follow the parametric frame's actual endpoints.
+                val dimColor = Color(0xFF8B55B8)
+                fun dimensionLine(a: Offset, b: Offset, label: String) {
+                    drawLine(dimColor, a, b, 1.4f * viewportZoom)
+                    val angle = kotlin.math.atan2(b.y - a.y, b.x - a.x)
+                    val arrow = 7f * viewportZoom
+                    fun arrowHead(point: Offset, direction: Float) {
+                        val p1 = Offset(point.x + arrow * kotlin.math.cos(direction + 0.48f),
+                            point.y + arrow * kotlin.math.sin(direction + 0.48f))
+                        val p2 = Offset(point.x + arrow * kotlin.math.cos(direction - 0.48f),
+                            point.y + arrow * kotlin.math.sin(direction - 0.48f))
+                        drawLine(dimColor, point, p1, 1.4f * viewportZoom)
+                        drawLine(dimColor, point, p2, 1.4f * viewportZoom)
+                    }
+                    arrowHead(a, angle)
+                    arrowHead(b, angle + Math.PI.toFloat())
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = dimColor.toArgb()
+                        textSize = (12f * viewportZoom).coerceIn(9f, 22f)
+                        textAlign = android.graphics.Paint.Align.CENTER
+                        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                    }
+                    drawContext.canvas.nativeCanvas.drawText(label,
+                        (a.x + b.x) / 2f, (a.y + b.y) / 2f - 7f * viewportZoom, paint)
+                }
+                val topDimA = mapPoint(seatTopX, seatTopY + 38f)
+                val topDimB = mapPoint(headTopX, headTopY + 38f)
+                drawLine(dimColor, seatTop, topDimA, 1f * viewportZoom)
+                drawLine(dimColor, headTop, topDimB, 1f * viewportZoom)
+                dimensionLine(topDimA, topDimB, "TOP TUBE " + topTubeMm.toInt() + " mm")
+                val seatDimA = mapPoint(seatTopX - 32f, seatTopY + 18f)
+                val seatDimB = mapPoint(bbX - 32f, bbY + 18f)
+                dimensionLine(seatDimA, seatDimB, "SEAT " + seatTubeMm.toInt() + " mm")
+                val wbA = mapPoint(0f, -wheelR - 55f)
+                val wbB = mapPoint(frontX, -wheelR - 55f)
+                drawLine(dimColor, rear, wbA, 1f * viewportZoom)
+                drawLine(dimColor, front, wbB, 1f * viewportZoom)
+                dimensionLine(wbA, wbB, "WHEELBASE " + wheelbaseMm.toInt() + " mm")
+                val diaA = mapPoint(frontX + wheelR + 45f, -wheelR)
+                val diaB = mapPoint(frontX + wheelR + 45f, wheelR)
+                dimensionLine(diaA, diaB, "Ø " + wheelDiameterMm.toInt() + " mm")
             }
             firstPoint?.let {
                 drawCircle(Color(0xFFE09B35), 7f, worldToScreen(it.x, it.y))
