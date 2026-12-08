@@ -56,6 +56,15 @@ private class BikeRenderer : GLSurfaceView.Renderer {
     @Volatile private var yaw = -12f
     @Volatile private var pitch = 8f
     @Volatile private var cameraDistance = 4.2f
+    @Volatile private var topTubeMm = 560f
+    @Volatile private var seatTubeMm = 480f
+    @Volatile private var wheelbaseMm = 1050f
+
+    fun setDimensions(topTube: Float, seatTube: Float, wheelbase: Float) {
+        topTubeMm = topTube
+        seatTubeMm = seatTube
+        wheelbaseMm = wheelbase
+    }
     private var program = 0
     private var positionHandle = 0
     private var mvpHandle = 0
@@ -119,16 +128,17 @@ private class BikeRenderer : GLSurfaceView.Renderer {
         val frame = ArrayList<Float>()
         val wheels = ArrayList<Float>()
         val details = ArrayList<Float>()
-        val rear = -1.0f
-        val front = 1.0f
+        val halfWheelbase = (wheelbaseMm / 1050f).coerceIn(0.8f, 1.25f)
+        val rear = -halfWheelbase
+        val front = halfWheelbase
         val wheelY = -0.28f
         val radius = 0.57f
         val bbX = -0.18f
         val bbY = -0.28f
-        val seatX = -0.57f
-        val seatY = 0.58f
-        val headX = 0.48f
-        val headY = 0.42f
+        val seatX = -0.57f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
+        val seatY = 0.58f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
+        val headX = seatX + 1.05f * (topTubeMm / 560f).coerceIn(0.8f, 1.2f)
+        val headY = 0.42f * (seatTubeMm / 480f).coerceIn(0.8f, 1.2f)
 
         // Parametric bicycle frame tubes.
         segment(frame, rear, wheelY, 0f, bbX, bbY, 0f)
