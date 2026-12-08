@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.harmanibike.biked designer".replace(" ", "")
+    namespace = "com.harmanibike.bikedesigner"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.harmanibike.biked designer".replace(" ", "")
+        applicationId = "com.harmanibike.bikedesigner"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
